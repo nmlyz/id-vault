@@ -36,7 +36,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 </head>
 <body>
 <header>
-  <h1>ID保管庫 <span class="mut" style="font-size:12px">v1.2</span></h1>
+  <h1>ID保管庫 <span class="mut" style="font-size:12px">v1.3</span></h1>
   <div id="lockbar" class="hidden">
     <div class="row">
       <input id="q" type="search" placeholder="検索（名前・ID・サービス名・タグ・メモ）" style="flex:3">
@@ -45,6 +45,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div id="filters" style="margin-top:6px">
       <span class="chip fchip" data-f="">すべて</span><span class="chip fchip" data-f="account">アカウント</span><span class="chip fchip" data-f="post">投稿</span><span class="chip fchip" data-f="card">カード</span><span class="chip fchip" data-f="memo">メモ</span><span class="chip fchip" data-f="site">サイト</span>
     </div>
+    <select id="ffolder" style="margin-top:6px"><option value="">フォルダ：すべて</option></select>
   </div>
 </header>
 <main>
@@ -103,6 +104,18 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <p class="mut" id="card-brand"></p>
       </div>
       <label>タグ（カンマ区切り）</label><input id="f-tags" placeholder="例: ゲーム, 仕事, 推し">
+      <label>フォルダ（空欄なら自動で振り分け）</label><input id="f-folder" list="folder-list" placeholder="例: SNS / 動画 / ゲーム / カード / メモ">
+      <datalist id="folder-list"></datalist>
+      <label>要約（空欄なら自動生成）</label><input id="f-summary" placeholder="1行の要約">
+      <div id="archive-block">
+        <label>魚拓URL（archive.today等）</label><input id="f-archive" type="url" placeholder="https://archive.ph/…">
+        <div class="row" style="margin-top:6px">
+          <button type="button" id="btn-gyotaku" class="ghost">魚拓を取る</button>
+          <button type="button" id="btn-gyotaku-open" class="ghost">最新の魚拓を開く</button>
+        </div>
+        <label>魚拓テキスト（投稿の本文を貼っておくと、鍵垢化・削除されても端末内に残ります）</label>
+        <textarea id="f-snapshot" rows="4" placeholder="投稿の本文・表示名・日時などをそのまま貼り付け"></textarea>
+      </div>
       <label>メモ</label><textarea id="f-memo" rows="5"></textarea>
       <p class="err" id="form-err"></p>
       <div class="row" style="margin-top:12px">
@@ -250,6 +263,39 @@ function openUrl(e) {
   }
   return e.url || "";
 }
+/* ========= 自動フォルダ分け・自動要約（端末内で処理。外部送信なし） ========= */
+function autoFolder(e) {
+  if (e.kind === "card") return "カード";
+  if (e.kind === "memo") return "メモ";
+  const s = e.service || "";
+  if (["YouTube","TikTok"].includes(s)) return "動画";
+  if (["X","Instagram","Bluesky","Twitch","Reddit","Discord"].includes(s)) return "SNS";
+  if (s === "Steam") return "ゲーム";
+  if (s === "pixiv") return "イラスト";
+  if (s === "GitHub") return "開発";
+  if (e.kind === "site") return "サイト";
+  return "その他";
+}
+function autoSummary(e) {
+  const s = e.service || e.kind;
+  if (e.kind === "card") return `${cardBrand(e.cardnum||"")||"カード"} ••••${(e.cardnum||"").slice(-4)}${e.exp ? " 有効期限 " + e.exp : ""}`;
+  if (e.kind === "memo") return (e.memo || e.title || "").split("\n")[0].slice(0, 80);
+  if (e.kind === "post") {
+    let t = `${s}の投稿`;
+    if (e.userid) t += ` @${e.userid}`;
+    if (e.permid) t += `（ID: ${e.permid}）`;
+    if (e.snapshot) t += "／本文の魚拓あり";
+    if (e.archive) t += "／魚拓あり";
+    return t;
+  }
+  if (e.kind === "account") {
+    let t = `${s}アカウント`;
+    if (e.userid) t += ` @${e.userid}`;
+    if (e.permid) t += `（恒久ID: ${e.permid}）`;
+    return t;
+  }
+  return e.title || e.url || s;
+}
 /* ========= カード ========= */
 function cardBrand(num) {
   const n = num.replace(/\D/g,"");
@@ -305,21 +351,28 @@ document.querySelectorAll(".fchip").forEach(c => c.onclick = () => {
   document.querySelectorAll(".fchip").forEach(x => x.style.color = x === c ? "#4f8cff" : "");
   render();
 });
+$("ffolder").onchange = () => render();
 function render() {
   const q = ($("q").value||"").toLowerCase(), el = $("list"); el.innerHTML = "";
-  const items = vault.items.filter(e => (!filterKind || e.kind === filterKind) && (!q || JSON.stringify(e).toLowerCase().includes(q)));
+  const ff = $("ffolder");
+  const folders = [...new Set(vault.items.map(x => x.folder || autoFolder(x)))].sort();
+  const cur = ff.value;
+  ff.innerHTML = '<option value="">フォルダ：すべて</option>' + folders.map(f => `<option value="${f.replace(/"/g,"&quot;")}">${f}</option>`).join("");
+  ff.value = folders.includes(cur) ? cur : "";
+  const items = vault.items.filter(e => (!filterKind || e.kind === filterKind) && (!ff.value || (e.folder || autoFolder(e)) === ff.value) && (!q || JSON.stringify(e).toLowerCase().includes(q)));
   if (!items.length) { el.innerHTML = '<p class="mut">まだ何もありません。右下の＋から、URLを貼るだけで追加できます。</p>'; return; }
   for (const e of items) {
     const d = document.createElement("div"); d.className = "card";
     const shown = e.kind === "card" ? maskNum(e.cardnum) : (e.userid ? "@"+e.userid : (e.permid||""));
     const tagChips = (e.tags||"").split(/[,、]/).map(t=>t.trim()).filter(Boolean).map(t=>`<span class="chip">${t.replace(/</g,"&lt;")}</span>`).join("");
-    d.innerHTML = `<div class="svc"></div><div class="ttl"></div><div class="sub"></div>
-      <div>${e.permid?'<span class="chip">恒久IDあり（改名OK）</span>':""}${e.kind==="card"?'<span class="chip"></span>':""}${tagChips}</div>
+    d.innerHTML = `<div class="svc"></div><div class="ttl"></div><div class="sub"></div><div class="sub sum"></div>
+      <div><span class="chip" style="color:#4f8cff">${(e.folder||"").replace(/</g,"&lt;")}</span>${e.permid?'<span class="chip">恒久IDあり（改名OK）</span>':""}${(e.archive||e.snapshot)?'<span class="chip">魚拓あり</span>':""}${e.kind==="card"?'<span class="chip brandchip"></span>':""}${tagChips}</div>
       <div class="acts"><button class="ghost b-open">開く</button><button class="ghost b-copy">IDをコピー</button><button class="ghost b-edit">編集</button></div>`;
     d.querySelector(".svc").textContent = e.service || e.kind;
     d.querySelector(".ttl").textContent = e.title || e.userid || e.service || "(無題)";
-    d.querySelector(".sub").textContent = shown + (e.memo ? " ／ " + e.memo : "");
-    const chips = d.querySelectorAll(".chip"); if (chips[1]) chips[1].textContent = cardBrand(e.cardnum||"");
+    d.querySelector(".sub").textContent = shown + (e.memo && e.kind !== "memo" ? " ／ " + e.memo : "");
+    d.querySelector(".sum").textContent = e.summary || "";
+    const bc = d.querySelector(".brandchip"); if (bc) bc.textContent = cardBrand(e.cardnum||"");
     const url = openUrl(e);
     d.querySelector(".b-open").textContent = url ? "開く" : "見る";
     d.querySelector(".b-open").onclick = () => { if (url) location.href = url; else if (e.kind==="card") { alert("カード番号（下4桁）: " + maskNum(e.cardnum) + "\n全番号は編集画面で確認できます。"); } else openForm(e); };
@@ -333,7 +386,8 @@ function render() {
 function openForm(e) {
   editId = e ? e.id : null;
   $("dlg-title").textContent = e ? "編集" : "追加";
-  for (const k of ["url","service","title","userid","permid","cardnum","exp","name","memo","tags"]) $("f-"+k).value = e ? (e[k]||"") : "";
+  for (const k of ["url","service","title","userid","permid","cardnum","exp","name","memo","tags","folder","summary","archive","snapshot"]) $("f-"+k).value = e ? (e[k]||"") : "";
+  $("folder-list").innerHTML = [...new Set(vault.items.map(x => x.folder).filter(Boolean))].map(f => `<option value="${f.replace(/"/g,"&quot;")}">`).join("");
   $("f-kind").value = e ? e.kind : "account";
   $("btn-del").classList.toggle("hidden", !e);
   $("parse-note").textContent = ""; $("permid-hint").textContent = "";
@@ -346,9 +400,22 @@ function toggleCardFields(){
   $("url-block").classList.toggle("hidden", isMemo);
   $("id-block").classList.toggle("hidden", isMemo);
   $("svc-block").classList.toggle("hidden", isMemo);
+  $("archive-block").classList.toggle("hidden", isMemo);
 }
 $("f-kind").onchange = toggleCardFields;
 $("f-cardnum").oninput = () => { const n=$("f-cardnum").value; $("card-brand").textContent = n ? (cardBrand(n) + (luhn(n)?" ／ 番号チェックOK":" ／ 番号を確認してください")) : ""; };
+$("btn-gyotaku").onclick = () => {
+  const u = $("f-url").value.trim();
+  if (!u) { $("parse-note").textContent = "先にURLを入れてください。"; return; }
+  window.open("https://archive.today/?run=1&url=" + encodeURIComponent(u), "_blank");
+  $("parse-note").textContent = "魚拓サービスを開きました。保存が終わったら、魚拓ページのURLを「魚拓URL」欄に貼ってください。";
+};
+$("btn-gyotaku-open").onclick = () => {
+  const a = $("f-archive").value.trim(), u = $("f-url").value.trim();
+  if (a) window.open(a, "_blank");
+  else if (u) window.open("https://archive.ph/newest/" + u, "_blank");
+  else $("parse-note").textContent = "URLがありません。";
+};
 $("btn-parse").onclick = () => {
   const p = parseUrl($("f-url").value);
   if (p.service) $("f-service").value = p.service;
@@ -367,7 +434,10 @@ $("btn-save").onclick = async () => {
     url:$("f-url").value.trim(), service:$("f-service").value.trim(), title:$("f-title").value.trim(),
     userid:$("f-userid").value.trim().replace(/^@/,""), permid:$("f-permid").value.trim(),
     cardnum:$("f-cardnum").value.replace(/[^\d]/g,""), exp:$("f-exp").value.trim(), name:$("f-name").value.trim(),
-    tags:$("f-tags").value.trim(), memo:$("f-memo").value.trim() };
+    tags:$("f-tags").value.trim(), folder:$("f-folder").value.trim(), summary:$("f-summary").value.trim(),
+    archive:$("f-archive").value.trim(), snapshot:$("f-snapshot").value.trim(), memo:$("f-memo").value.trim() };
+  if (!item.folder) item.folder = autoFolder(item);
+  if (!item.summary) item.summary = autoSummary(item);
   if (kind === "card" && item.cardnum && !luhn(item.cardnum)) { err.textContent = "カード番号のチェックディジットが合いません。"; return; }
   if (!item.title && !item.userid && !item.url && !item.cardnum && !item.memo) { err.textContent = "何か1つは入れてください。"; return; }
   if (editId) vault.items = vault.items.map(x => x.id===editId ? item : x); else vault.items.unshift(item);
