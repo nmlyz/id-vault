@@ -4,55 +4,83 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ID保管庫</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%234f8cff'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white'>🔒</text></svg>">
-<meta name="theme-color" content="#0f1115">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%236c8cff'/><path d='M30 46v-8a20 20 0 0 1 40 0v8' stroke='white' stroke-width='8' fill='none'/><rect x='24' y='46' width='52' height='38' rx='8' fill='white'/><circle cx='50' cy='65' r='6' fill='%236c8cff'/></svg>">
+<meta name="theme-color" content="#0b0d12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-:root{--bg:#0f1115;--card:#1a1d24;--line:#2a2e38;--tx:#e8eaee;--mut:#9aa3b2;--acc:#4f8cff;--danger:#ff5c5c}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"Hiragino Sans",sans-serif;font-size:15px}
-header{position:sticky;top:0;background:var(--bg);padding:14px 16px 8px;border-bottom:1px solid var(--line);z-index:5}
-h1{font-size:19px;margin:0 0 8px}
-input,select,textarea,button{font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--tx);padding:10px;width:100%}
-button{background:var(--acc);border:none;color:#fff;font-weight:600;cursor:pointer}
-button.ghost{background:var(--card);color:var(--tx);border:1px solid var(--line)}
+:root{--bg:#0b0d12;--bg2:#12151d;--card:#171b25;--card2:#1e2330;--line:#262c3b;--tx:#eef1f6;--mut:#98a2b5;--acc:#6c8cff;--acc2:#9d7bff;--ok:#3ecf8e;--danger:#ff6b6b;--radius:18px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(1200px 500px at 80% -10%,rgba(108,140,255,.14),transparent 60%),radial-gradient(900px 400px at -10% 0%,rgba(157,123,255,.10),transparent 55%),var(--bg);color:var(--tx);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px;min-height:100dvh}
+header{position:sticky;top:0;z-index:20;background:rgba(11,13,18,.88);backdrop-filter:blur(14px);padding:16px 16px 10px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;flex:none}
+.brand h1{font-size:19px;margin:0;letter-spacing:.02em}
+.brand .ver{font-size:11px;color:var(--mut);font-weight:400}
+.brand .sp{flex:1}
+input,select,textarea,button{font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);padding:11px 12px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+button{background:linear-gradient(135deg,var(--acc),var(--acc2));border:none;color:#fff;font-weight:700;cursor:pointer;padding:11px}
+button.ghost{background:var(--card2);color:var(--tx);border:1px solid var(--line);font-weight:600}
 button.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
-main{padding:12px 16px 90px;max-width:640px;margin:0 auto}
+main{padding:14px 16px 120px;max-width:680px;margin:0 auto}
 .row{display:flex;gap:8px}.row>*{flex:1}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
-.card .svc{font-size:12px;color:var(--acc);font-weight:700;letter-spacing:.04em}
-.card .ttl{font-size:16px;font-weight:700;margin:2px 0}
-.card .sub{color:var(--mut);font-size:13px;word-break:break-all}
-.card .acts{display:flex;gap:8px;margin-top:8px}.card .acts button{padding:7px;font-size:13px}
-.mut{color:var(--mut);font-size:13px}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.card .svc{font-size:11px;color:var(--acc);font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.card .ttl{font-size:16px;font-weight:700;margin:3px 0 2px}
+.card .sub{color:var(--mut);font-size:13px;word-break:break-all;line-height:1.5}
+.card .acts{display:flex;gap:8px;margin-top:10px}.card .acts button{padding:8px;font-size:13px;border-radius:10px}
+.mut{color:var(--mut);font-size:13px;line-height:1.6}
 .hidden{display:none!important}
-label{font-size:13px;color:var(--mut);display:block;margin:10px 0 4px}
-#fab{position:fixed;right:18px;bottom:24px;width:56px;height:56px;border-radius:50%;font-size:26px;padding:0;z-index:6}
-.chip{display:inline-block;background:#242833;border-radius:999px;padding:3px 10px;font-size:12px;margin:2px 2px 0 0;color:var(--mut)}
-dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;width:min(92vw,560px);max-height:88vh;overflow:auto}
-dialog::backdrop{background:rgba(0,0,0,.6)}
+label{font-size:13px;color:var(--mut);display:block;margin:12px 0 5px;font-weight:600}
+.chip{display:inline-flex;align-items:center;background:#232939;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;margin:3px 3px 0 0;color:var(--mut)}
+.chip.folder{color:#aebfff;border-color:#33406b;background:#1b2340}
+.chip.gyo{color:#ffd9a0;border-color:#5a4632;background:#2b2118}
+.fchip{cursor:pointer;padding:6px 12px}
+.fchip.on{color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent}
+dialog{background:var(--bg2);color:var(--tx);border:1px solid var(--line);border-radius:20px;width:min(94vw,580px);max-height:88dvh;overflow:auto;padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.65)}
 .err{color:var(--danger);font-size:13px;min-height:18px}
+#fab{position:fixed;right:18px;bottom:calc(86px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;font-size:28px;padding:0;z-index:30;box-shadow:0 10px 26px rgba(108,140,255,.45);display:grid;place-items:center}
+nav#tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;background:rgba(13,16,22,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+nav#tabs button{flex:1;background:transparent;border:none;color:var(--mut);font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px}
+nav#tabs button.on{color:#fff}
+nav#tabs svg{width:23px;height:23px}
+.todo{display:flex;gap:12px;align-items:flex-start}
+.todo .check{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid var(--acc);background:transparent;display:grid;place-items:center;cursor:pointer;padding:0;margin-top:2px}
+.todo .check svg{width:16px;height:16px;opacity:0}
+.todo.done .check{background:var(--ok);border-color:var(--ok)}
+.todo.done .check svg{opacity:1}
+.todo.done .ttl{text-decoration:line-through;color:var(--mut)}
+.todo .when{color:#ffd9a0;font-size:12px;font-weight:700}
+.secttl{font-size:13px;color:var(--mut);font-weight:800;letter-spacing:.06em;margin:18px 2px 8px}
+.empty{border:1.5px dashed var(--line);border-radius:var(--radius);padding:26px 16px;text-align:center;color:var(--mut)}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.kv b{word-break:break-all;text-align:right}
 </style>
 </head>
 <body>
 <header>
-  <h1>ID保管庫 <span class="mut" style="font-size:12px">v1.3</span></h1>
-  <div id="lockbar" class="hidden">
-    <div class="row">
-      <input id="q" type="search" placeholder="検索（名前・ID・サービス名・タグ・メモ）" style="flex:3">
-      <button id="btn-lock" class="ghost" style="flex:1">ロック</button>
+  <div class="brand">
+    <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="#fff"/></svg></div>
+    <h1>ID保管庫 <span class="ver">v2.0</span></h1>
+    <div class="sp"></div>
+    <button id="btn-lock" class="ghost hidden" style="width:auto;padding:8px 14px;font-size:13px">ロック</button>
+  </div>
+  <div id="lockbar" class="hidden" style="margin-top:12px">
+    <input id="q" type="search" placeholder="検索（名前・ID・サービス・タグ・メモ）">
+    <div id="filters" style="margin-top:8px">
+      <span class="chip fchip on" data-f="">すべて</span><span class="chip fchip" data-f="account">アカウント</span><span class="chip fchip" data-f="post">投稿</span><span class="chip fchip" data-f="card">カード</span><span class="chip fchip" data-f="memo">メモ</span><span class="chip fchip" data-f="site">サイト</span>
     </div>
-    <div id="filters" style="margin-top:6px">
-      <span class="chip fchip" data-f="">すべて</span><span class="chip fchip" data-f="account">アカウント</span><span class="chip fchip" data-f="post">投稿</span><span class="chip fchip" data-f="card">カード</span><span class="chip fchip" data-f="memo">メモ</span><span class="chip fchip" data-f="site">サイト</span>
-    </div>
-    <select id="ffolder" style="margin-top:6px"><option value="">フォルダ：すべて</option></select>
+    <select id="ffolder" style="margin-top:8px"><option value="">フォルダ：すべて</option></select>
   </div>
 </header>
+
 <main>
   <!-- 初回設定 / 解錠 -->
   <section id="gate">
-    <div class="card">
-      <p id="gate-msg">読み込み中…</p>
+    <div class="card" style="margin-top:10px">
+      <p id="gate-msg" style="margin-top:2px">読み込み中…</p>
       <label>マスターパスワード</label>
       <input id="pw" type="password" autocomplete="off">
       <label id="pw2-label" class="hidden">もう一度入力</label>
@@ -61,97 +89,127 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <button id="btn-gate">開く</button>
       <p class="mut">データはこの端末のローカルストレージだけに、AES-GCM暗号化して保存されます。サーバー送信・外部送信は一切しません。パスワード自体はどこにも保存しません（鍵はメモリ上のみで、画面を閉じる／裏に回すと自動ロックします）。パスワードを忘れると復旧できません。</p>
       <div class="row">
-        <button id="btn-import" class="ghost">暗号化バックアップを読み込む</button>
+        <button id="btn-import" class="ghost">暗号化バックアップを読み込む（入れ替え）</button>
         <input id="file-import" type="file" accept=".json" class="hidden">
       </div>
     </div>
   </section>
 
-  <!-- 一覧 -->
-  <section id="list" class="hidden"></section>
-
-  <!-- 追加・編集 -->
-  <dialog id="dlg">
-    <form method="dialog" id="form">
-      <h3 id="dlg-title" style="margin:4px 0">追加</h3>
-      <div id="url-block">
-      <label>URLを貼る（サービスはドメインで自動判定）</label>
-      <div class="row"><input id="f-url" type="url" placeholder="https://…" style="flex:3"><button type="button" id="btn-parse" style="flex:1">判定</button></div>
-      <p class="mut" id="parse-note"></p>
+  <!-- 保管庫タブ -->
+  <section id="tab-vault" class="hidden">
+    <div id="list"></div>
+    <div id="tools" style="margin-top:18px">
+      <div class="row">
+        <button id="btn-export" class="ghost">暗号化バックアップを書き出す</button>
+        <button id="btn-import2" class="ghost">バックアップを読み込む（合体）</button>
+        <input id="file-import2" type="file" accept=".json" class="hidden">
       </div>
-      <label>種類</label>
-      <select id="f-kind">
-        <option value="account">アカウント / ID</option>
-        <option value="post">投稿（ツイート・動画など）</option>
-        <option value="site">サイト</option>
-        <option value="card">クレジットカード</option>
-        <option value="memo">普通のメモ</option>
-        <option value="other">その他</option>
-      </select>
-      <div id="svc-block">
-      <label>サービス</label><input id="f-service" placeholder="X / TikTok / Discord / Steam …（自由入力OK）">
+      <div class="row" style="margin-top:8px">
+        <button id="btn-chpw" class="ghost">パスワード変更</button>
       </div>
-      <label>表示名</label><input id="f-title" placeholder="名前・メモ用の見出し">
-      <div id="id-block">
-      <label id="lb-userid">ユーザーID（@スクリーンネーム等）</label><input id="f-userid">
-      <label id="lb-permid">恒久ID（改名しても変わらないID）</label><input id="f-permid">
-      <p class="mut" id="permid-hint"></p>
-      </div>
-      <div id="card-fields" class="hidden">
-        <label>カード番号</label><input id="f-cardnum" inputmode="numeric" autocomplete="off" placeholder="数字のみ">
-        <div class="row"><div><label>有効期限（MM/YY）</label><input id="f-exp" placeholder="12/28"></div>
-        <div><label>名義</label><input id="f-name"></div></div>
-        <p class="mut" id="card-brand"></p>
-      </div>
-      <label>タグ（カンマ区切り）</label><input id="f-tags" placeholder="例: ゲーム, 仕事, 推し">
-      <label>フォルダ（空欄なら自動で振り分け）</label><input id="f-folder" list="folder-list" placeholder="例: SNS / 動画 / ゲーム / カード / メモ">
-      <datalist id="folder-list"></datalist>
-      <label>要約（空欄なら自動生成）</label><input id="f-summary" placeholder="1行の要約">
-      <div id="archive-block">
-        <label>魚拓URL（archive.today等）</label><input id="f-archive" type="url" placeholder="https://archive.ph/…">
-        <div class="row" style="margin-top:6px">
-          <button type="button" id="btn-gyotaku" class="ghost">魚拓を取る</button>
-          <button type="button" id="btn-gyotaku-open" class="ghost">最新の魚拓を開く</button>
-        </div>
-        <label>魚拓テキスト（投稿の本文を貼っておくと、鍵垢化・削除されても端末内に残ります）</label>
-        <textarea id="f-snapshot" rows="4" placeholder="投稿の本文・表示名・日時などをそのまま貼り付け"></textarea>
-      </div>
-      <label>メモ</label><textarea id="f-memo" rows="5"></textarea>
-      <p class="err" id="form-err"></p>
-      <div class="row" style="margin-top:12px">
-        <button type="button" id="btn-save">保存</button>
-        <button type="button" id="btn-cancel" class="ghost">キャンセル</button>
-      </div>
-      <button type="button" id="btn-del" class="danger hidden" style="margin-top:10px">この項目を削除</button>
-    </form>
-  </dialog>
-
-  <div id="tools" class="hidden" style="margin-top:16px">
-    <div class="row">
-      <button id="btn-export" class="ghost">暗号化バックアップをファイルに書き出す</button>
-      <button id="btn-import2" class="ghost">バックアップを読み込む（合体）</button>
-      <input id="file-import2" type="file" accept=".json" class="hidden">
+      <p class="mut">読み込みは2通り：ロック画面から読み込むと保管庫ごと入れ替え、今の画面から読み込むと今の内容に合体します（消えません）。どちらもファイルは暗号化されたまま扱います。</p>
     </div>
-    <div class="row" style="margin-top:8px">
-      <button id="btn-chpw" class="ghost">パスワード変更</button>
-    </div>
-    <p class="mut">読み込みは2通り：ロック画面から読み込むと保管庫ごと入れ替え、今の画面から読み込むと今の内容に合体します（消えません）。どちらもファイルは暗号化されたまま扱います。</p>
-  </div>
+  </section>
+
+  <!-- したいことタブ -->
+  <section id="tab-todo" class="hidden">
+    <div id="todo-list"></div>
+  </section>
 </main>
-<button id="fab" class="hidden">＋</button>
+
+<!-- 項目の追加・編集 -->
+<dialog id="dlg">
+  <h3 id="dlg-title" style="margin:2px 0 4px">追加</h3>
+  <div id="url-block">
+    <label>URLを貼る（サービスはドメインで自動判定）</label>
+    <div class="row"><input id="f-url" type="url" placeholder="https://…" style="flex:3"><button type="button" id="btn-parse" style="flex:1">判定</button></div>
+    <p class="mut" id="parse-note"></p>
+  </div>
+  <label>種類</label>
+  <select id="f-kind">
+    <option value="account">アカウント / ID</option>
+    <option value="post">投稿（ツイート・動画など）</option>
+    <option value="site">サイト</option>
+    <option value="card">クレジットカード</option>
+    <option value="memo">普通のメモ</option>
+    <option value="other">その他</option>
+  </select>
+  <div id="svc-block"><label>サービス</label><input id="f-service" placeholder="X / TikTok / Discord / Steam …（自由入力OK）"></div>
+  <label>表示名</label><input id="f-title" placeholder="名前・メモ用の見出し">
+  <div id="id-block">
+    <label>ユーザーID（@スクリーンネーム等）</label><input id="f-userid">
+    <label>恒久ID（改名しても変わらないID）</label><input id="f-permid">
+    <p class="mut" id="permid-hint"></p>
+  </div>
+  <div id="card-fields" class="hidden">
+    <label>カード番号</label><input id="f-cardnum" inputmode="numeric" autocomplete="off" placeholder="数字のみ">
+    <div class="row"><div><label>有効期限（MM/YY）</label><input id="f-exp" placeholder="12/28"></div>
+    <div><label>名義</label><input id="f-name"></div></div>
+    <p class="mut" id="card-brand"></p>
+  </div>
+  <label>タグ（カンマ区切り）</label><input id="f-tags" placeholder="例: ゲーム, 仕事, 推し">
+  <label>フォルダ（空欄なら自動で振り分け）</label><input id="f-folder" list="folder-list" placeholder="例: SNS / 動画 / ゲーム / カード / メモ">
+  <datalist id="folder-list"></datalist>
+  <label>要約（空欄なら自動生成）</label><input id="f-summary" placeholder="1行の要約">
+  <div id="archive-block">
+    <label>魚拓URL（archive.today等）</label><input id="f-archive" type="url" placeholder="https://archive.ph/…">
+    <div class="row" style="margin-top:6px">
+      <button type="button" id="btn-gyotaku" class="ghost">魚拓を取る</button>
+      <button type="button" id="btn-gyotaku-open" class="ghost">最新の魚拓を開く</button>
+    </div>
+    <label>魚拓テキスト（投稿の本文を貼っておくと、鍵垢化・削除されても端末内に残ります）</label>
+    <textarea id="f-snapshot" rows="4" placeholder="投稿の本文・表示名・日時などをそのまま貼り付け"></textarea>
+  </div>
+  <label>メモ</label><textarea id="f-memo" rows="5"></textarea>
+  <p class="err" id="form-err"></p>
+  <div class="row" style="margin-top:12px">
+    <button type="button" id="btn-save">保存</button>
+    <button type="button" id="btn-cancel" class="ghost">キャンセル</button>
+  </div>
+  <button type="button" id="btn-del" class="danger hidden" style="margin-top:10px">この項目を削除</button>
+</dialog>
+
+<!-- したいことの追加・編集 -->
+<dialog id="dlg-todo">
+  <h3 id="todo-dlg-title" style="margin:2px 0 4px">したいこと</h3>
+  <label>したいこと</label><input id="t-title" placeholder="例: 大阪に帰る">
+  <label>時期（文章でOK）</label><input id="t-when" placeholder="例: 1月 / 来月 / 年内">
+  <label>日付（任意・並び替え用）</label><input id="t-date" type="date">
+  <label>メモ</label><textarea id="t-memo" rows="4" placeholder="誰と・どこへ・予算など"></textarea>
+  <p class="err" id="todo-err"></p>
+  <div class="row" style="margin-top:12px">
+    <button type="button" id="btn-todo-save">保存</button>
+    <button type="button" id="btn-todo-cancel" class="ghost">キャンセル</button>
+  </div>
+  <button type="button" id="btn-todo-del" class="danger hidden" style="margin-top:10px">この「したいこと」を削除</button>
+</dialog>
+
+<button id="fab" class="hidden" aria-label="追加">＋</button>
+
+<nav id="tabs" class="hidden">
+  <button id="tabbtn-vault" class="on">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+    保管庫
+  </button>
+  <button id="tabbtn-todo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12.5l-2.8 4L17.5 12H5"/></svg>
+    したいこと
+  </button>
+</nav>
 
 <script>
 "use strict";
 /* ========= 保存先はこの端末の localStorage のみ。通信は一切しない ========= */
 const LS_KEY = "idvault.v1";
-let vault = null;        // 平文データ（メモリ上のみ）
+let vault = null;        // 平文データ（メモリ上のみ） {items:[], todos:[]}
 let masterKey = null;    // CryptoKey（メモリ上のみ）
-let saltB64 = null, editId = null;
+let saltB64 = null, editId = null, editTodoId = null, curTab = "vault";
 
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const esc = s => (s||"").replace(/</g, "&lt;");
 
 async function deriveKey(password, salt) {
   const base = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
@@ -169,6 +227,7 @@ async function decryptVault(password, blob) {
   return {data: JSON.parse(dec.decode(pt)), key, saltB64: blob.salt};
 }
 function loadBlob() { try { return JSON.parse(localStorage.getItem(LS_KEY)); } catch { return null; } }
+function normalize(d) { if (!Array.isArray(d.items)) d.items = []; if (!Array.isArray(d.todos)) d.todos = []; return d; }
 
 /* ========= URL判定：ドメイン→サービス、恒久IDの抽出 ========= */
 function parseUrl(raw) {
@@ -193,7 +252,7 @@ function parseUrl(raw) {
   } else if (isTT) {
     out.service = "TikTok";
     const at = seg.find(s => s.startsWith("@"));
-    if (seg.includes("video") ) {
+    if (seg.includes("video")) {
       const vid = seg[seg.indexOf("video")+1];
       out.kind = "post"; if (at) out.userid = at.slice(1);
       if (/^\d+$/.test(vid||"")) { out.permid = vid; out.title = "TikTok動画"; out.note = "動画ID（恒久）で保存しました。"; }
@@ -246,7 +305,6 @@ function parseUrl(raw) {
     if (seg.includes("users")) { out.kind="account"; out.permid = seg[seg.indexOf("users")+1]||""; out.note = "pixivのユーザーID（数値・恒久）で保存。"; }
     else if (u.searchParams.get("illust_id")) { out.kind="post"; out.permid = u.searchParams.get("illust_id"); }
   } else if (seg[0]?.startsWith("@") && seg.length <= 2) {
-    /* Mastodon等： /@user 形式の汎用判定 */
     out.service = host; out.kind = "account"; out.userid = seg[0].slice(1);
     out.note = "このサーバー上のアカウントとして取り込みました。";
   } else {
@@ -310,7 +368,7 @@ function luhn(num) {
 }
 const maskNum = n => { const d=(n||"").replace(/\D/g,""); return d ? "•••• " + d.slice(-4) : ""; };
 
-/* ========= 画面 ========= */
+/* ========= 解錠 ========= */
 function initGate() {
   const blob = loadBlob();
   $("pw2").classList.toggle("hidden", !!blob); $("pw2-label").classList.toggle("hidden", !!blob);
@@ -324,18 +382,20 @@ $("btn-gate").onclick = async () => {
   try {
     if (blob) {
       const r = await decryptVault(pw, blob);
-      vault = r.data; masterKey = r.key; saltB64 = r.saltB64;
+      vault = normalize(r.data); masterKey = r.key; saltB64 = r.saltB64;
     } else {
       if (pw !== $("pw2").value) { err.textContent = "2回目が一致しません。"; return; }
       const salt = crypto.getRandomValues(new Uint8Array(16));
       saltB64 = b64(salt); masterKey = await deriveKey(pw, salt);
-      vault = {items: []};
+      vault = {items: [], todos: []};
       await encryptVault();
     }
-    $("gate").classList.add("hidden"); $("list").classList.remove("hidden");
-    $("lockbar").classList.remove("hidden"); $("fab").classList.remove("hidden"); $("tools").classList.remove("hidden");
+    $("gate").classList.add("hidden");
+    $("tab-vault").classList.remove("hidden");
+    $("lockbar").classList.remove("hidden"); $("fab").classList.remove("hidden");
+    $("tabs").classList.remove("hidden"); $("btn-lock").classList.remove("hidden");
     $("pw").value = $("pw2").value = "";
-    render();
+    render(); renderTodos();
   } catch { err.textContent = "パスワードが違うか、データが壊れています。"; }
 };
 $("btn-lock").onclick = () => location.reload();
@@ -345,10 +405,23 @@ document.addEventListener("visibilitychange", () => {
 });
 $("q").oninput = () => render();
 
+/* ========= タブ ========= */
+function switchTab(t) {
+  curTab = t;
+  $("tab-vault").classList.toggle("hidden", t !== "vault");
+  $("tab-todo").classList.toggle("hidden", t !== "todo");
+  $("lockbar").classList.toggle("hidden", t !== "vault");
+  $("tabbtn-vault").classList.toggle("on", t === "vault");
+  $("tabbtn-todo").classList.toggle("on", t === "todo");
+}
+$("tabbtn-vault").onclick = () => switchTab("vault");
+$("tabbtn-todo").onclick = () => switchTab("todo");
+
+/* ========= 保管庫の一覧 ========= */
 let filterKind = "";
 document.querySelectorAll(".fchip").forEach(c => c.onclick = () => {
   filterKind = c.dataset.f;
-  document.querySelectorAll(".fchip").forEach(x => x.style.color = x === c ? "#4f8cff" : "");
+  document.querySelectorAll(".fchip").forEach(x => x.classList.toggle("on", x === c));
   render();
 });
 $("ffolder").onchange = () => render();
@@ -357,16 +430,16 @@ function render() {
   const ff = $("ffolder");
   const folders = [...new Set(vault.items.map(x => x.folder || autoFolder(x)))].sort();
   const cur = ff.value;
-  ff.innerHTML = '<option value="">フォルダ：すべて</option>' + folders.map(f => `<option value="${f.replace(/"/g,"&quot;")}">${f}</option>`).join("");
+  ff.innerHTML = '<option value="">フォルダ：すべて</option>' + folders.map(f => `<option value="${esc(f).replace(/"/g,"&quot;")}">${esc(f)}</option>`).join("");
   ff.value = folders.includes(cur) ? cur : "";
   const items = vault.items.filter(e => (!filterKind || e.kind === filterKind) && (!ff.value || (e.folder || autoFolder(e)) === ff.value) && (!q || JSON.stringify(e).toLowerCase().includes(q)));
-  if (!items.length) { el.innerHTML = '<p class="mut">まだ何もありません。右下の＋から、URLを貼るだけで追加できます。</p>'; return; }
+  if (!items.length) { el.innerHTML = '<div class="empty">まだ何もありません。<br>右下の＋から、URLを貼るだけで追加できます。</div>'; return; }
   for (const e of items) {
     const d = document.createElement("div"); d.className = "card";
     const shown = e.kind === "card" ? maskNum(e.cardnum) : (e.userid ? "@"+e.userid : (e.permid||""));
-    const tagChips = (e.tags||"").split(/[,、]/).map(t=>t.trim()).filter(Boolean).map(t=>`<span class="chip">${t.replace(/</g,"&lt;")}</span>`).join("");
+    const tagChips = (e.tags||"").split(/[,、]/).map(t=>t.trim()).filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join("");
     d.innerHTML = `<div class="svc"></div><div class="ttl"></div><div class="sub"></div><div class="sub sum"></div>
-      <div><span class="chip" style="color:#4f8cff">${(e.folder||"").replace(/</g,"&lt;")}</span>${e.permid?'<span class="chip">恒久IDあり（改名OK）</span>':""}${(e.archive||e.snapshot)?'<span class="chip">魚拓あり</span>':""}${e.kind==="card"?'<span class="chip brandchip"></span>':""}${tagChips}</div>
+      <div><span class="chip folder">${esc(e.folder||"")}</span>${e.permid?'<span class="chip">恒久IDあり（改名OK）</span>':""}${(e.archive||e.snapshot)?'<span class="chip gyo">魚拓あり</span>':""}${e.kind==="card"?'<span class="chip brandchip"></span>':""}${tagChips}</div>
       <div class="acts"><button class="ghost b-open">開く</button><button class="ghost b-copy">IDをコピー</button><button class="ghost b-edit">編集</button></div>`;
     d.querySelector(".svc").textContent = e.service || e.kind;
     d.querySelector(".ttl").textContent = e.title || e.userid || e.service || "(無題)";
@@ -374,23 +447,71 @@ function render() {
     d.querySelector(".sum").textContent = e.summary || "";
     const bc = d.querySelector(".brandchip"); if (bc) bc.textContent = cardBrand(e.cardnum||"");
     const url = openUrl(e);
-    d.querySelector(".b-open").textContent = url ? "開く" : "見る";
-    d.querySelector(".b-open").onclick = () => { if (url) location.href = url; else if (e.kind==="card") { alert("カード番号（下4桁）: " + maskNum(e.cardnum) + "\n全番号は編集画面で確認できます。"); } else openForm(e); };
+    const bo = d.querySelector(".b-open");
+    bo.textContent = url ? "開く" : "見る";
+    bo.onclick = () => { if (url) location.href = url; else if (e.kind==="card") { alert("カード番号（下4桁）: " + maskNum(e.cardnum) + "\n全番号は編集画面で確認できます。"); } else openForm(e); };
     d.querySelector(".b-copy").onclick = ev => { navigator.clipboard?.writeText(e.permid || e.userid || e.cardnum || ""); ev.target.textContent = "コピー済み"; setTimeout(()=>ev.target.textContent="IDをコピー",1200); };
     d.querySelector(".b-edit").onclick = () => openForm(e);
     el.appendChild(d);
   }
 }
 
-/* ========= フォーム ========= */
+/* ========= したいこと ========= */
+function renderTodos() {
+  const el = $("todo-list"); el.innerHTML = "";
+  const todos = [...vault.todos].sort((a,b) => (a.done - b.done) || ((a.date||"9999") < (b.date||"9999") ? -1 : 1));
+  const open = todos.filter(t => !t.done), done = todos.filter(t => t.done);
+  const mk = t => {
+    const d = document.createElement("div"); d.className = "card todo" + (t.done ? " done" : "");
+    d.innerHTML = `<button class="check" aria-label="完了切替"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4"><path d="M4 12.5l5 5L20 6.5"/></svg></button>
+      <div style="flex:1;min-width:0"><div class="ttl"></div>
+      <div>${t.when?'<span class="when"></span>':""}${t.date?'<span class="chip"></span>':""}</div>
+      <div class="sub memo"></div></div>
+      <button class="ghost b-edit" style="width:auto;padding:7px 12px;font-size:13px">編集</button>`;
+    d.querySelector(".ttl").textContent = t.title;
+    if (t.when) d.querySelector(".when").textContent = t.when;
+    const chips = d.querySelectorAll(".chip"); if (chips[0] && t.date) chips[0].textContent = t.date;
+    d.querySelector(".memo").textContent = t.memo || "";
+    d.querySelector(".check").onclick = async () => { t.done = !t.done; await encryptVault(); renderTodos(); };
+    d.querySelector(".b-edit").onclick = () => openTodoForm(t);
+    return d;
+  };
+  if (!todos.length) { el.innerHTML = '<div class="empty">まだ何もありません。<br>右下の＋から「大阪に帰る」みたいに追加できます。</div>'; return; }
+  if (open.length) { const h = document.createElement("div"); h.className = "secttl"; h.textContent = "これから"; el.appendChild(h); open.forEach(t => el.appendChild(mk(t))); }
+  if (done.length) { const h = document.createElement("div"); h.className = "secttl"; h.textContent = "できた"; el.appendChild(h); done.forEach(t => el.appendChild(mk(t))); }
+}
+function openTodoForm(t) {
+  editTodoId = t ? t.id : null;
+  $("todo-dlg-title").textContent = t ? "したいことを編集" : "したいことを追加";
+  $("t-title").value = t ? (t.title||"") : "";
+  $("t-when").value = t ? (t.when||"") : "";
+  $("t-date").value = t ? (t.date||"") : "";
+  $("t-memo").value = t ? (t.memo||"") : "";
+  $("todo-err").textContent = "";
+  $("btn-todo-del").classList.toggle("hidden", !t);
+  $("dlg-todo").showModal();
+}
+$("btn-todo-cancel").onclick = () => $("dlg-todo").close();
+$("btn-todo-save").onclick = async () => {
+  const title = $("t-title").value.trim();
+  if (!title) { $("todo-err").textContent = "「したいこと」を入力してください。"; return; }
+  const item = { id: editTodoId || Date.now().toString(36), title,
+    when: $("t-when").value.trim(), date: $("t-date").value, memo: $("t-memo").value.trim(),
+    done: editTodoId ? (vault.todos.find(x => x.id === editTodoId)?.done || false) : false };
+  if (editTodoId) vault.todos = vault.todos.map(x => x.id === editTodoId ? item : x); else vault.todos.unshift(item);
+  await encryptVault(); $("dlg-todo").close(); renderTodos();
+};
+$("btn-todo-del").onclick = async () => { vault.todos = vault.todos.filter(x => x.id !== editTodoId); await encryptVault(); $("dlg-todo").close(); renderTodos(); };
+
+/* ========= 項目フォーム ========= */
 function openForm(e) {
   editId = e ? e.id : null;
   $("dlg-title").textContent = e ? "編集" : "追加";
   for (const k of ["url","service","title","userid","permid","cardnum","exp","name","memo","tags","folder","summary","archive","snapshot"]) $("f-"+k).value = e ? (e[k]||"") : "";
-  $("folder-list").innerHTML = [...new Set(vault.items.map(x => x.folder).filter(Boolean))].map(f => `<option value="${f.replace(/"/g,"&quot;")}">`).join("");
   $("f-kind").value = e ? e.kind : "account";
   $("btn-del").classList.toggle("hidden", !e);
   $("parse-note").textContent = ""; $("permid-hint").textContent = "";
+  $("folder-list").innerHTML = [...new Set(vault.items.map(x => x.folder).filter(Boolean))].map(f => `<option value="${esc(f).replace(/"/g,"&quot;")}">`).join("");
   toggleCardFields(); $("dlg").showModal();
 }
 function toggleCardFields(){
@@ -426,7 +547,7 @@ $("btn-parse").onclick = () => {
   toggleCardFields();
 };
 $("f-url").onchange = () => $("btn-parse").click();
-$("fab").onclick = () => openForm(null);
+$("fab").onclick = () => { if (curTab === "todo") openTodoForm(null); else openForm(null); };
 $("btn-cancel").onclick = () => $("dlg").close();
 $("btn-save").onclick = async () => {
   const kind = $("f-kind").value, err = $("form-err"); err.textContent = "";
@@ -469,12 +590,13 @@ $("file-import2").onchange = async ev => {
     const pw = prompt("そのバックアップのマスターパスワードを入力してください");
     if (!pw) return;
     const r = await decryptVault(pw, j);
-    const have = new Set(vault.items.map(x => x.id));
+    const data = normalize(r.data);
+    const haveI = new Set(vault.items.map(x => x.id));
+    const haveT = new Set(vault.todos.map(x => x.id));
     let added = 0;
-    for (const it of (r.data.items || [])) {
-      if (!have.has(it.id)) { vault.items.push(it); added++; }
-    }
-    await encryptVault(); render();
+    for (const it of data.items) if (!haveI.has(it.id)) { vault.items.push(it); added++; }
+    for (const it of data.todos) if (!haveT.has(it.id)) { vault.todos.push(it); added++; }
+    await encryptVault(); render(); renderTodos();
     alert(`読み込み完了：${added}件を追加しました（重複は除外）。`);
   } catch { alert("読み込めませんでした。ファイルかパスワードを確認してください。"); }
 };
