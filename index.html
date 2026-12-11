@@ -78,7 +78,7 @@ details[open] summary::before{content:"▾ "}
 <header>
   <div class="brand">
     <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="#fff"/></svg></div>
-    <h1>ID保管庫 <span class="ver">v3.1</span></h1>
+    <h1>ID保管庫 <span class="ver">v3.2</span></h1>
     <div class="sp"></div>
     <button id="btn-lock" class="ghost hidden" style="width:auto;padding:8px 14px;font-size:13px">ロック</button>
   </div>
@@ -293,6 +293,13 @@ function normalize(d) {
       delete d[arr];
     }
   }
+  if (!Array.isArray(d.listTags)) {
+    const listUsed = [...new Set(d.list.flatMap(e => (e.tags||"").split(/[,、]/).map(t=>t.trim()).filter(Boolean)))];
+    const vaultUsed = new Set(d.items.flatMap(e => (e.tags||"").split(/[,、]/).map(t=>t.trim()).filter(Boolean)));
+    const catLabels = ["したいこと","買いたいもの","ほしいもの","映画","食べたいもの"];
+    d.listTags = listUsed;
+    d.tags = d.tags.filter(t => vaultUsed.has(t) || (!listUsed.includes(t) && !catLabels.includes(t)));
+  }
   return d;
 }
 
@@ -455,7 +462,7 @@ $("btn-gate").onclick = async () => {
       if (pw !== $("pw2").value) { err.textContent = "2回目が一致しません。"; return; }
       const salt = crypto.getRandomValues(new Uint8Array(16));
       saltB64 = b64(salt); masterKey = await deriveKey(pw, salt);
-      vault = {items: [], list: [], tags: ["ツール","スポット"]};
+      vault = {items: [], list: [], tags: ["ツール","スポット"], listTags: []};
       await encryptVault();
     }
     $("gate").classList.add("hidden");
@@ -568,7 +575,7 @@ $("ltag").onchange = () => renderList();
 function renderList() {
   const el = $("list-items"); el.innerHTML = "";
   const lt = $("ltag"), curTag = lt.value;
-  const allTags = [...new Set([...(vault.tags||[]), ...vault.list.flatMap(e => (e.tags||"").split(/[,、]/).map(t=>t.trim()).filter(Boolean))])];
+  const allTags = [...new Set([...(vault.listTags||[]), ...vault.list.flatMap(e => (e.tags||"").split(/[,、]/).map(t=>t.trim()).filter(Boolean))])];
   lt.innerHTML = '<option value="">タグ：すべて</option>' + allTags.map(t => `<option value="${esc(t).replace(/"/g,"&quot;")}">${esc(t)}</option>`).join("");
   lt.value = allTags.includes(curTag) ? curTag : "";
   const items = vault.list
@@ -612,7 +619,7 @@ function openListForm(i) {
   $("l-title").value = i ? (i.title||"") : "";
   selectedListTags = new Set((i?.tags||"").split(/[,、]/).map(t=>t.trim()).filter(Boolean));
   $("l-new-tag").value = "";
-  renderTagChips("l-tag-chips", selectedListTags);
+  renderTagChips("l-tag-chips", selectedListTags, "listTags");
   $("l-when").value = i ? (i.when||"") : "";
   $("l-date").value = i ? (i.date||"") : "";
   $("l-place").value = i ? (i.place||"") : "";
@@ -676,9 +683,9 @@ $("btn-list-del").onclick = async () => {
 };
 
 /* ========= タグ選択（登録簿から選ぶ／その場で追加） ========= */
-function renderTagChips(elId, set) {
+function renderTagChips(elId, set, regKey) {
   const el = $(elId); el.innerHTML = "";
-  const all = [...new Set([...(vault.tags||[]), ...set])];
+  const all = [...new Set([...(vault[regKey]||[]), ...set])];
   if (!all.length) { el.innerHTML = '<span class="mut">まだタグがありません。下から追加できます。</span>'; return; }
   for (const t of all) {
     const c = document.createElement("span");
@@ -687,27 +694,27 @@ function renderTagChips(elId, set) {
     c.onclick = ev => {
       if (ev.target.classList.contains("tx")) {
         if (!confirm(`タグ「${t}」を一覧から消しますか？（付けた項目からは外れません）`)) return;
-        vault.tags = (vault.tags||[]).filter(x => x !== t);
+        vault[regKey] = (vault[regKey]||[]).filter(x => x !== t);
         set.delete(t);
-        encryptVault(); renderTagChips(elId, set); return;
+        encryptVault(); renderTagChips(elId, set, regKey); return;
       }
       set.has(t) ? set.delete(t) : set.add(t);
-      renderTagChips(elId, set);
+      renderTagChips(elId, set, regKey);
     };
     el.appendChild(c);
   }
 }
-async function addTagFrom(inputId, elId, set) {
+async function addTagFrom(inputId, elId, set, regKey) {
   const t = $(inputId).value.trim().replace(/[,、]/g, "");
   if (!t) return;
-  if (!vault.tags.includes(t)) vault.tags.push(t);
+  if (!vault[regKey].includes(t)) vault[regKey].push(t);
   set.add(t);
   $(inputId).value = "";
   await encryptVault();
-  renderTagChips(elId, set);
+  renderTagChips(elId, set, regKey);
 }
-$("btn-add-tag").onclick = () => addTagFrom("new-tag", "tag-chips", selectedTags);
-$("btn-add-ltag").onclick = () => addTagFrom("l-new-tag", "l-tag-chips", selectedListTags);
+$("btn-add-tag").onclick = () => addTagFrom("new-tag", "tag-chips", selectedTags, "tags");
+$("btn-add-ltag").onclick = () => addTagFrom("l-new-tag", "l-tag-chips", selectedListTags, "listTags");
 
 /* ========= 項目フォーム ========= */
 function openForm(e) {
@@ -716,7 +723,7 @@ function openForm(e) {
   for (const k of ["url","service","title","userid","permid","cardnum","exp","name","memo","summary","archive","snapshot"]) $("f-"+k).value = e ? (e[k]||"") : "";
   selectedTags = new Set((e?.tags||"").split(/[,、]/).map(t=>t.trim()).filter(Boolean));
   $("new-tag").value = "";
-  renderTagChips("tag-chips", selectedTags);
+  renderTagChips("tag-chips", selectedTags, "tags");
   $("f-kind").value = e ? e.kind : "site";
   $("btn-del").classList.toggle("hidden", !e);
   $("parse-note").textContent = ""; $("permid-hint").textContent = "";
@@ -807,6 +814,7 @@ $("file-import2").onchange = async ev => {
     for (const it of data.items) if (!haveI.has(it.id)) { vault.items.push(it); added++; }
     for (const it of data.list) if (!haveL.has(it.id)) { vault.list.push(it); added++; }
     for (const t of (data.tags||[])) if (!vault.tags.includes(t)) vault.tags.push(t);
+    for (const t of (data.listTags||[])) if (!vault.listTags.includes(t)) vault.listTags.push(t);
     await encryptVault(); render(); renderList();
     alert(`読み込み完了：${added}件を追加しました（重複は除外）。`);
   } catch { alert("読み込めませんでした。ファイルかパスワードを確認してください。"); }
@@ -836,7 +844,7 @@ initGate();
   } catch { clearSession(); }
 })();
 /* 新しい版が出ていたら知らせる（古いキャッシュ表示の防止） */
-const APP_VER = "3.1";
+const APP_VER = "3.2";
 fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"})
   .then(r => r.text())
   .then(t => {
