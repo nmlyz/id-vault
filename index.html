@@ -63,13 +63,15 @@ details summary::before{content:"▸ "}
 details[open] summary::before{content:"▾ "}
 .card{padding:13px 14px}
 .card .acts button{padding:7px;font-size:12.5px}
+.thumb{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;border:1px solid var(--line)}
+#l-photo-preview{max-width:100%;border-radius:12px;margin-top:8px}
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
     <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="#fff"/></svg></div>
-    <h1>ID保管庫 <span class="ver">v2.1</span></h1>
+    <h1>ID保管庫 <span class="ver">v2.2</span></h1>
     <div class="sp"></div>
     <button id="btn-lock" class="ghost hidden" style="width:auto;padding:8px 14px;font-size:13px">ロック</button>
   </div>
@@ -113,19 +115,18 @@ details[open] summary::before{content:"▾ "}
       <div class="row" style="margin-top:8px">
         <button id="btn-chpw" class="ghost">パスワード変更</button>
       </div>
+      <p class="mut" id="storage-note"></p>
       <p class="mut">読み込みは2通り：ロック画面から読み込むと保管庫ごと入れ替え、今の画面から読み込むと今の内容に合体します（消えません）。どちらもファイルは暗号化されたまま扱います。</p>
     </div>
   </section>
 
-  <!-- したいことタブ -->
-  <section id="tab-todo" class="hidden">
-    <div id="todo-list"></div>
-  </section>
-
-  <!-- ほしいものタブ -->
-  <section id="tab-wish" class="hidden">
-    <div id="wish-total" class="mut" style="margin:2px 2px 10px"></div>
-    <div id="wish-list"></div>
+  <!-- リストタブ -->
+  <section id="tab-list" class="hidden">
+    <div id="cat-chips" style="margin-bottom:10px">
+      <span class="chip fchip cchip on" data-c="todo">したいこと</span><span class="chip fchip cchip" data-c="buy">買いたいもの</span><span class="chip fchip cchip" data-c="want">ほしいもの</span><span class="chip fchip cchip" data-c="movie">映画</span><span class="chip fchip cchip" data-c="food">食べたいもの</span>
+    </div>
+    <div id="list-total" class="mut" style="margin:2px 2px 10px"></div>
+    <div id="list-items"></div>
   </section>
 </main>
 
@@ -184,34 +185,29 @@ details[open] summary::before{content:"▾ "}
   <button type="button" id="btn-del" class="danger hidden" style="margin-top:10px">この項目を削除</button>
 </dialog>
 
-<!-- したいことの追加・編集 -->
-<dialog id="dlg-todo">
-  <h3 id="todo-dlg-title" style="margin:2px 0 4px">したいこと</h3>
-  <label>したいこと</label><input id="t-title" placeholder="例: 大阪に帰る">
-  <label>時期（文章でOK）</label><input id="t-when" placeholder="例: 1月 / 来月 / 年内">
-  <label>日付（任意・並び替え用）</label><input id="t-date" type="date">
-  <label>メモ</label><textarea id="t-memo" rows="4" placeholder="誰と・どこへ・予算など"></textarea>
-  <p class="err" id="todo-err"></p>
-  <div class="row" style="margin-top:12px">
-    <button type="button" id="btn-todo-save">保存</button>
-    <button type="button" id="btn-todo-cancel" class="ghost">キャンセル</button>
+<!-- リスト項目の追加・編集 -->
+<dialog id="dlg-list">
+  <h3 id="list-dlg-title" style="margin:2px 0 4px">追加</h3>
+  <label id="l-title-label">内容</label><input id="l-title" placeholder="">
+  <div id="lf-when"><label>時期（文章でOK）</label><input id="l-when" placeholder="例: 1月 / 来月 / 年内"></div>
+  <div id="lf-date"><label id="l-date-label">日付（任意）</label><input id="l-date" type="date"></div>
+  <div id="lf-place"><label id="l-place-label">場所</label><input id="l-place" placeholder=""></div>
+  <div id="lf-url"><label>URL（Amazonなど）</label><input id="l-url" type="url" placeholder="https://…"></div>
+  <div id="lf-price"><label>価格（円・任意）</label><input id="l-price" inputmode="numeric" placeholder="例: 12800"></div>
+  <div id="lf-photo">
+    <label>写真</label>
+    <input id="l-photo-file" type="file" accept="image/*">
+    <img id="l-photo-preview" class="hidden" alt="">
+    <button type="button" id="btn-photo-del" class="ghost hidden" style="margin-top:6px">写真を外す</button>
+    <p class="mut">写真は縮小して暗号化保存します（端末内のみ）。</p>
   </div>
-  <button type="button" id="btn-todo-del" class="danger hidden" style="margin-top:10px">この「したいこと」を削除</button>
-</dialog>
-
-<!-- ほしいものの追加・編集 -->
-<dialog id="dlg-wish">
-  <h3 id="wish-dlg-title" style="margin:2px 0 4px">ほしいもの</h3>
-  <label>名前</label><input id="w-title" placeholder="例: ワイヤレスイヤホン">
-  <label>リンク（Amazonなど）</label><input id="w-url" type="url" placeholder="https://www.amazon.co.jp/…">
-  <div class="row"><div><label>価格（円・任意）</label><input id="w-price" inputmode="numeric" placeholder="例: 12800"></div></div>
-  <label>メモ</label><textarea id="w-memo" rows="3" placeholder="色・サイズ・セール待ちなど"></textarea>
-  <p class="err" id="wish-err"></p>
+  <label>メモ</label><textarea id="l-memo" rows="3"></textarea>
+  <p class="err" id="list-err"></p>
   <div class="row" style="margin-top:12px">
-    <button type="button" id="btn-wish-save">保存</button>
-    <button type="button" id="btn-wish-cancel" class="ghost">キャンセル</button>
+    <button type="button" id="btn-list-save">保存</button>
+    <button type="button" id="btn-list-cancel" class="ghost">キャンセル</button>
   </div>
-  <button type="button" id="btn-wish-del" class="danger hidden" style="margin-top:10px">この「ほしいもの」を削除</button>
+  <button type="button" id="btn-list-del" class="danger hidden" style="margin-top:10px">削除</button>
 </dialog>
 
 <button id="fab" class="hidden" aria-label="追加">＋</button>
@@ -221,13 +217,9 @@ details[open] summary::before{content:"▾ "}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     保管庫
   </button>
-  <button id="tabbtn-todo">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12.5l-2.8 4L17.5 12H5"/></svg>
-    したいこと
-  </button>
-  <button id="tabbtn-wish">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L21 8H7"/><circle cx="10" cy="21" r="1.3" fill="currentColor"/><circle cx="18" cy="21" r="1.3" fill="currentColor"/></svg>
-    ほしいもの
+  <button id="tabbtn-list">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/></svg>
+    リスト
   </button>
 </nav>
 
@@ -237,7 +229,7 @@ details[open] summary::before{content:"▾ "}
 const LS_KEY = "idvault.v1";
 let vault = null;        // 平文データ（メモリ上のみ） {items:[], todos:[]}
 let masterKey = null;    // CryptoKey（メモリ上のみ）
-let saltB64 = null, editId = null, editTodoId = null, editWishId = null, curTab = "vault";
+let saltB64 = null, editId = null, editListId = null, curTab = "vault", curCat = "todo", pendingPhoto = "";
 
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -261,7 +253,7 @@ async function decryptVault(password, blob) {
   return {data: JSON.parse(dec.decode(pt)), key, saltB64: blob.salt};
 }
 function loadBlob() { try { return JSON.parse(localStorage.getItem(LS_KEY)); } catch { return null; } }
-function normalize(d) { if (!Array.isArray(d.items)) d.items = []; if (!Array.isArray(d.todos)) d.todos = []; if (!Array.isArray(d.wishes)) d.wishes = []; return d; }
+function normalize(d) { if (!Array.isArray(d.items)) d.items = []; if (!Array.isArray(d.todos)) d.todos = []; if (!Array.isArray(d.wishes)) d.wishes = []; if (!Array.isArray(d.buys)) d.buys = []; if (!Array.isArray(d.movies)) d.movies = []; if (!Array.isArray(d.foods)) d.foods = []; return d; }
 
 /* ========= URL判定：ドメイン→サービス、恒久IDの抽出 ========= */
 function parseUrl(raw) {
@@ -421,7 +413,7 @@ $("btn-gate").onclick = async () => {
       if (pw !== $("pw2").value) { err.textContent = "2回目が一致しません。"; return; }
       const salt = crypto.getRandomValues(new Uint8Array(16));
       saltB64 = b64(salt); masterKey = await deriveKey(pw, salt);
-      vault = {items: [], todos: [], wishes: []};
+      vault = {items: [], todos: [], wishes: [], buys: [], movies: [], foods: []};
       await encryptVault();
     }
     $("gate").classList.add("hidden");
@@ -429,7 +421,7 @@ $("btn-gate").onclick = async () => {
     $("lockbar").classList.remove("hidden"); $("fab").classList.remove("hidden");
     $("tabs").classList.remove("hidden"); $("btn-lock").classList.remove("hidden");
     $("pw").value = $("pw2").value = "";
-    render(); renderTodos(); renderWishes();
+    render(); renderList();
   } catch { err.textContent = "パスワードが違うか、データが壊れています。"; }
 };
 $("btn-lock").onclick = () => location.reload();
@@ -443,16 +435,13 @@ $("q").oninput = () => render();
 function switchTab(t) {
   curTab = t;
   $("tab-vault").classList.toggle("hidden", t !== "vault");
-  $("tab-todo").classList.toggle("hidden", t !== "todo");
-  $("tab-wish").classList.toggle("hidden", t !== "wish");
+  $("tab-list").classList.toggle("hidden", t !== "list");
   $("lockbar").classList.toggle("hidden", t !== "vault");
   $("tabbtn-vault").classList.toggle("on", t === "vault");
-  $("tabbtn-todo").classList.toggle("on", t === "todo");
-  $("tabbtn-wish").classList.toggle("on", t === "wish");
+  $("tabbtn-list").classList.toggle("on", t === "list");
 }
 $("tabbtn-vault").onclick = () => switchTab("vault");
-$("tabbtn-todo").onclick = () => switchTab("todo");
-$("tabbtn-wish").onclick = () => switchTab("wish");
+$("tabbtn-list").onclick = () => switchTab("list");
 
 /* ========= 保管庫の一覧 ========= */
 let filterKind = "";
@@ -463,6 +452,8 @@ document.querySelectorAll(".fchip").forEach(c => c.onclick = () => {
 });
 $("ffolder").onchange = () => render();
 function render() {
+  const kb = Math.round((localStorage.getItem(LS_KEY)||"").length / 1024);
+  $("storage-note").textContent = `保存データ容量: 約${kb}KB（写真を入れると増えます。上限は目安5MB）`;
   const q = ($("q").value||"").toLowerCase(), el = $("list"); el.innerHTML = "";
   const ff = $("ffolder");
   const folders = [...new Set(vault.items.map(x => x.folder || autoFolder(x)))].sort();
@@ -493,55 +484,14 @@ function render() {
   }
 }
 
-/* ========= したいこと ========= */
-function renderTodos() {
-  const el = $("todo-list"); el.innerHTML = "";
-  const todos = [...vault.todos].sort((a,b) => (a.done - b.done) || ((a.date||"9999") < (b.date||"9999") ? -1 : 1));
-  const open = todos.filter(t => !t.done), done = todos.filter(t => t.done);
-  const mk = t => {
-    const d = document.createElement("div"); d.className = "card todo" + (t.done ? " done" : "");
-    d.innerHTML = `<button class="check" aria-label="完了切替"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4"><path d="M4 12.5l5 5L20 6.5"/></svg></button>
-      <div style="flex:1;min-width:0"><div class="ttl"></div>
-      <div>${t.when?'<span class="when"></span>':""}${t.date?'<span class="chip"></span>':""}</div>
-      <div class="sub memo"></div></div>
-      <button class="ghost b-edit" style="width:auto;padding:7px 12px;font-size:13px">編集</button>`;
-    d.querySelector(".ttl").textContent = t.title;
-    if (t.when) d.querySelector(".when").textContent = t.when;
-    const chips = d.querySelectorAll(".chip"); if (chips[0] && t.date) chips[0].textContent = t.date;
-    d.querySelector(".memo").textContent = t.memo || "";
-    d.querySelector(".check").onclick = async () => { t.done = !t.done; await encryptVault(); renderTodos(); };
-    d.querySelector(".b-edit").onclick = () => openTodoForm(t);
-    return d;
-  };
-  if (!todos.length) { el.innerHTML = '<div class="empty">まだ何もありません。<br>右下の＋から「大阪に帰る」みたいに追加できます。</div>'; return; }
-  if (open.length) { const h = document.createElement("div"); h.className = "secttl"; h.textContent = "これから"; el.appendChild(h); open.forEach(t => el.appendChild(mk(t))); }
-  if (done.length) { const h = document.createElement("div"); h.className = "secttl"; h.textContent = "できた"; el.appendChild(h); done.forEach(t => el.appendChild(mk(t))); }
-}
-function openTodoForm(t) {
-  editTodoId = t ? t.id : null;
-  $("todo-dlg-title").textContent = t ? "したいことを編集" : "したいことを追加";
-  $("t-title").value = t ? (t.title||"") : "";
-  $("t-when").value = t ? (t.when||"") : "";
-  $("t-date").value = t ? (t.date||"") : "";
-  $("t-memo").value = t ? (t.memo||"") : "";
-  $("todo-err").textContent = "";
-  $("btn-todo-del").classList.toggle("hidden", !t);
-  $("dlg-todo").showModal();
-}
-$("btn-todo-cancel").onclick = () => $("dlg-todo").close();
-$("btn-todo-save").onclick = async () => {
-  const title = $("t-title").value.trim();
-  if (!title) { $("todo-err").textContent = "「したいこと」を入力してください。"; return; }
-  const item = { id: editTodoId || Date.now().toString(36), title,
-    when: $("t-when").value.trim(), date: $("t-date").value, memo: $("t-memo").value.trim(),
-    done: editTodoId ? (vault.todos.find(x => x.id === editTodoId)?.done || false) : false };
-  if (editTodoId) vault.todos = vault.todos.map(x => x.id === editTodoId ? item : x); else vault.todos.unshift(item);
-  await encryptVault(); $("dlg-todo").close(); renderTodos();
+/* ========= リスト（したいこと/買いたい/ほしい/映画/食べたい） ========= */
+const CATS = {
+  todo:  {label:"したいこと",   arr:"todos",  doneKey:"done",   openLabel:"これから",   doneLabel:"できた",     fields:["when","date"],            titleLabel:"したいこと",   titlePh:"例: 大阪に帰る"},
+  buy:   {label:"買いたいもの", arr:"buys",   doneKey:"done",   openLabel:"買いたい",   doneLabel:"買った",     fields:["url","price","photo"],    titleLabel:"買いたいもの", titlePh:"例: ワイヤレスイヤホン"},
+  want:  {label:"ほしいもの",   arr:"wishes", doneKey:"bought", openLabel:"ほしい",     doneLabel:"手に入れた", fields:["url","price","photo"],    titleLabel:"ほしいもの",   titlePh:"例: 新しいリュック"},
+  movie: {label:"映画",         arr:"movies", doneKey:"done",   openLabel:"これから観る", doneLabel:"観た",       fields:["date","place"],           titleLabel:"映画タイトル", titlePh:"例: ○○○○"},
+  food:  {label:"食べたいもの", arr:"foods",  doneKey:"done",   openLabel:"食べたい",   doneLabel:"食べた",     fields:["place","url","photo"],    titleLabel:"食べたいもの", titlePh:"例: たこ焼き"},
 };
-$("btn-todo-del").onclick = async () => { vault.todos = vault.todos.filter(x => x.id !== editTodoId); await encryptVault(); $("dlg-todo").close(); renderTodos(); };
-
-
-/* ========= ほしいもの ========= */
 function amazonTitle(url) {
   try {
     const u = new URL(url);
@@ -552,61 +502,117 @@ function amazonTitle(url) {
     return "";
   } catch { return ""; }
 }
-function renderWishes() {
-  const el = $("wish-list"); el.innerHTML = "";
-  const wishes = [...vault.wishes].sort((a,b) => (a.bought - b.bought));
-  const open = wishes.filter(w => !w.bought), done = wishes.filter(w => w.bought);
-  const total = open.reduce((sum,w) => sum + (parseInt(w.price,10) || 0), 0);
-  $("wish-total").textContent = open.length ? `まだ買ってないもの ${open.length}点${total ? " ／ 合計 " + total.toLocaleString() + "円" : ""}` : "";
-  const mk = w => {
-    const d = document.createElement("div"); d.className = "card todo" + (w.bought ? " done" : "");
-    d.innerHTML = `<button class="check" aria-label="買った切替"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4"><path d="M4 12.5l5 5L20 6.5"/></svg></button>
+document.querySelectorAll(".cchip").forEach(c => c.onclick = () => {
+  curCat = c.dataset.c;
+  document.querySelectorAll(".cchip").forEach(x => x.classList.toggle("on", x === c));
+  renderList();
+});
+function renderList() {
+  const cat = CATS[curCat], el = $("list-items"); el.innerHTML = "";
+  const items = [...vault[cat.arr]].sort((a,b) => (a[cat.doneKey] - b[cat.doneKey]) || ((a.date||"9999") < (b.date||"9999") ? -1 : 1));
+  const open = items.filter(i => !i[cat.doneKey]), done = items.filter(i => i[cat.doneKey]);
+  if (curCat === "buy" || curCat === "want") {
+    const total = open.reduce((sum,i) => sum + (parseInt(i.price,10) || 0), 0);
+    $("list-total").textContent = open.length ? `まだのもの ${open.length}点${total ? " ／ 合計 " + total.toLocaleString() + "円" : ""}` : "";
+  } else $("list-total").textContent = "";
+  const mk = i => {
+    const d = document.createElement("div"); d.className = "card todo" + (i[cat.doneKey] ? " done" : "");
+    const meta = [i.when, i.date, i.place, i.price ? (parseInt(i.price,10)||0).toLocaleString() + "円" : ""].filter(Boolean).join(" ／ ");
+    d.innerHTML = `<button class="check" aria-label="完了切替"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4"><path d="M4 12.5l5 5L20 6.5"/></svg></button>
+      ${i.photo ? '<img class="thumb" alt="">' : ""}
       <div style="flex:1;min-width:0"><div class="ttl"></div>
-      <div>${w.price?'<span class="when"></span>':""}</div>
+      <div class="when meta"></div>
       <div class="sub memo"></div></div>
       <div style="display:flex;flex-direction:column;gap:6px">
-        ${w.url?'<button class="ghost b-open" style="width:auto;padding:7px 12px;font-size:13px">リンク</button>':""}
+        ${i.url ? '<button class="ghost b-open" style="width:auto;padding:7px 12px;font-size:13px">リンク</button>' : ""}
         <button class="ghost b-edit" style="width:auto;padding:7px 12px;font-size:13px">編集</button>
       </div>`;
-    d.querySelector(".ttl").textContent = w.title;
-    if (w.price) d.querySelector(".when").textContent = (parseInt(w.price,10)||0).toLocaleString() + "円";
-    d.querySelector(".memo").textContent = w.memo || "";
-    d.querySelector(".check").onclick = async () => { w.bought = !w.bought; await encryptVault(); renderWishes(); };
-    const bo = d.querySelector(".b-open"); if (bo) bo.onclick = () => { location.href = w.url; };
-    d.querySelector(".b-edit").onclick = () => openWishForm(w);
+    d.querySelector(".ttl").textContent = i.title;
+    d.querySelector(".meta").textContent = meta;
+    d.querySelector(".memo").textContent = i.memo || "";
+    if (i.photo) d.querySelector(".thumb").src = i.photo;
+    d.querySelector(".check").onclick = async () => { i[cat.doneKey] = !i[cat.doneKey]; await encryptVault(); renderList(); };
+    const bo = d.querySelector(".b-open"); if (bo) bo.onclick = () => { location.href = i.url; };
+    d.querySelector(".b-edit").onclick = () => openListForm(i);
     return d;
   };
-  if (!wishes.length) { el.innerHTML = '<div class="empty">まだ何もありません。<br>右下の＋から、Amazonのリンク付きで追加できます。</div>'; return; }
-  if (open.length) { const h = document.createElement("div"); h.className = "secttl"; h.textContent = "ほしい"; el.appendChild(h); open.forEach(w => el.appendChild(mk(w))); }
-  if (done.length) { const h = document.createElement("div"); h.className = "secttl"; h.textContent = "買った"; el.appendChild(h); done.forEach(w => el.appendChild(mk(w))); }
+  if (!items.length) { el.innerHTML = `<div class="empty">まだ何もありません。<br>右下の＋から追加できます。</div>`; return; }
+  if (open.length) { const h = document.createElement("div"); h.className = "secttl"; h.textContent = cat.openLabel; el.appendChild(h); open.forEach(i => el.appendChild(mk(i))); }
+  if (done.length) { const h = document.createElement("div"); h.className = "secttl"; h.textContent = cat.doneLabel; el.appendChild(h); done.forEach(i => el.appendChild(mk(i))); }
 }
-function openWishForm(w) {
-  editWishId = w ? w.id : null;
-  $("wish-dlg-title").textContent = w ? "ほしいものを編集" : "ほしいものを追加";
-  $("w-title").value = w ? (w.title||"") : "";
-  $("w-url").value = w ? (w.url||"") : "";
-  $("w-price").value = w ? (w.price||"") : "";
-  $("w-memo").value = w ? (w.memo||"") : "";
-  $("wish-err").textContent = "";
-  $("btn-wish-del").classList.toggle("hidden", !w);
-  $("dlg-wish").showModal();
+function openListForm(i) {
+  const cat = CATS[curCat];
+  editListId = i ? i.id : null;
+  $("list-dlg-title").textContent = cat.label + (i ? "を編集" : "を追加");
+  $("l-title-label").textContent = cat.titleLabel;
+  $("l-title").placeholder = cat.titlePh;
+  $("l-title").value = i ? (i.title||"") : "";
+  $("l-when").value = i ? (i.when||"") : "";
+  $("l-date").value = i ? (i.date||"") : "";
+  $("l-place").value = i ? (i.place||"") : "";
+  $("l-place-label").textContent = curCat === "food" ? "売ってる場所" : "場所";
+  $("l-place").placeholder = curCat === "food" ? "例: ○○商店街の△△" : "例: ○○シネマ";
+  $("l-date-label").textContent = curCat === "movie" ? "日時" : "日付（任意・並び替え用）";
+  $("l-url").value = i ? (i.url||"") : "";
+  $("l-price").value = i ? (i.price||"") : "";
+  $("l-memo").value = i ? (i.memo||"") : "";
+  pendingPhoto = i ? (i.photo||"") : "";
+  updatePhotoPreview();
+  for (const f of ["when","date","place","url","price","photo"])
+    $("lf-"+f).classList.toggle("hidden", !cat.fields.includes(f));
+  $("list-err").textContent = "";
+  $("btn-list-del").classList.toggle("hidden", !i);
+  $("dlg-list").showModal();
 }
-$("w-url").onchange = () => {
-  if (!$("w-title").value.trim()) { const t = amazonTitle($("w-url").value.trim()); if (t) $("w-title").value = t; }
+function updatePhotoPreview() {
+  const img = $("l-photo-preview");
+  img.src = pendingPhoto || "";
+  img.classList.toggle("hidden", !pendingPhoto);
+  $("btn-photo-del").classList.toggle("hidden", !pendingPhoto);
+}
+$("btn-photo-del").onclick = () => { pendingPhoto = ""; $("l-photo-file").value = ""; updatePhotoPreview(); };
+/* 写真は縮小してから暗号化保存（localStorage容量対策） */
+$("l-photo-file").onchange = ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const max = 900, scale = Math.min(1, max / Math.max(img.width, img.height));
+    const cv = document.createElement("canvas");
+    cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    pendingPhoto = cv.toDataURL("image/jpeg", 0.72);
+    URL.revokeObjectURL(img.src);
+    updatePhotoPreview();
+  };
+  img.src = URL.createObjectURL(f);
 };
-$("btn-wish-cancel").onclick = () => $("dlg-wish").close();
-$("btn-wish-save").onclick = async () => {
-  let title = $("w-title").value.trim();
-  const url = $("w-url").value.trim();
+$("l-url").onchange = () => {
+  if (!$("l-title").value.trim()) { const t = amazonTitle($("l-url").value.trim()); if (t) $("l-title").value = t; }
+};
+$("btn-list-cancel").onclick = () => $("dlg-list").close();
+$("btn-list-save").onclick = async () => {
+  const cat = CATS[curCat];
+  let title = $("l-title").value.trim();
+  const url = $("l-url").value.trim();
   if (!title && url) title = amazonTitle(url);
-  if (!title && !url) { $("wish-err").textContent = "名前かリンクを入力してください。"; return; }
-  const item = { id: editWishId || Date.now().toString(36), title: title || url, url,
-    price: $("w-price").value.replace(/[^\d]/g,""), memo: $("w-memo").value.trim(),
-    bought: editWishId ? (vault.wishes.find(x => x.id === editWishId)?.bought || false) : false };
-  if (editWishId) vault.wishes = vault.wishes.map(x => x.id === editWishId ? item : x); else vault.wishes.unshift(item);
-  await encryptVault(); $("dlg-wish").close(); renderWishes();
+  if (!title && !url) { $("list-err").textContent = "内容を入力してください。"; return; }
+  const prev = editListId ? vault[cat.arr].find(x => x.id === editListId) : null;
+  const item = { id: editListId || Date.now().toString(36), title: title || url,
+    when: $("l-when").value.trim(), date: $("l-date").value, place: $("l-place").value.trim(),
+    url, price: $("l-price").value.replace(/[^\d]/g,""), photo: pendingPhoto,
+    memo: $("l-memo").value.trim() };
+  item[cat.doneKey] = prev ? !!prev[cat.doneKey] : false;
+  if (editListId) vault[cat.arr] = vault[cat.arr].map(x => x.id === editListId ? item : x);
+  else vault[cat.arr].unshift(item);
+  try { await encryptVault(); }
+  catch { $("list-err").textContent = "保存容量がいっぱいです。写真を減らしてください。"; return; }
+  $("dlg-list").close(); renderList();
 };
-$("btn-wish-del").onclick = async () => { vault.wishes = vault.wishes.filter(x => x.id !== editWishId); await encryptVault(); $("dlg-wish").close(); renderWishes(); };
+$("btn-list-del").onclick = async () => {
+  const cat = CATS[curCat];
+  vault[cat.arr] = vault[cat.arr].filter(x => x.id !== editListId);
+  await encryptVault(); $("dlg-list").close(); renderList();
+};
 
 /* ========= 項目フォーム ========= */
 function openForm(e) {
@@ -652,7 +658,7 @@ $("btn-parse").onclick = () => {
   toggleCardFields();
 };
 $("f-url").onchange = () => $("btn-parse").click();
-$("fab").onclick = () => { if (curTab === "todo") openTodoForm(null); else if (curTab === "wish") openWishForm(null); else openForm(null); };
+$("fab").onclick = () => { if (curTab === "list") openListForm(null); else openForm(null); };
 $("btn-cancel").onclick = () => $("dlg").close();
 $("btn-save").onclick = async () => {
   const kind = $("f-kind").value, err = $("form-err"); err.textContent = "";
@@ -699,11 +705,17 @@ $("file-import2").onchange = async ev => {
     const haveI = new Set(vault.items.map(x => x.id));
     const haveT = new Set(vault.todos.map(x => x.id));
     const haveW = new Set(vault.wishes.map(x => x.id));
+    const haveB = new Set(vault.buys.map(x => x.id));
+    const haveM = new Set(vault.movies.map(x => x.id));
+    const haveF = new Set(vault.foods.map(x => x.id));
     let added = 0;
     for (const it of data.items) if (!haveI.has(it.id)) { vault.items.push(it); added++; }
     for (const it of data.todos) if (!haveT.has(it.id)) { vault.todos.push(it); added++; }
     for (const it of data.wishes) if (!haveW.has(it.id)) { vault.wishes.push(it); added++; }
-    await encryptVault(); render(); renderTodos(); renderWishes();
+    for (const it of data.buys) if (!haveB.has(it.id)) { vault.buys.push(it); added++; }
+    for (const it of data.movies) if (!haveM.has(it.id)) { vault.movies.push(it); added++; }
+    for (const it of data.foods) if (!haveF.has(it.id)) { vault.foods.push(it); added++; }
+    await encryptVault(); render(); renderList();
     alert(`読み込み完了：${added}件を追加しました（重複は除外）。`);
   } catch { alert("読み込めませんでした。ファイルかパスワードを確認してください。"); }
 };
