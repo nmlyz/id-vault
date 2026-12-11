@@ -78,7 +78,7 @@ details[open] summary::before{content:"▾ "}
 <header>
   <div class="brand">
     <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="#fff"/></svg></div>
-    <h1>ID保管庫 <span class="ver">v3.0</span></h1>
+    <h1>ID保管庫 <span class="ver">v3.1</span></h1>
     <div class="sp"></div>
     <button id="btn-lock" class="ghost hidden" style="width:auto;padding:8px 14px;font-size:13px">ロック</button>
   </div>
@@ -533,14 +533,14 @@ function render() {
   for (const e of items) {
     const d = document.createElement("div"); d.className = "card" + (e.pinned ? " pinned" : "");
     const shown = e.kind === "card" ? maskNum(e.cardnum) : (e.userid ? "@"+e.userid : (e.permid||""));
-    const tagChips = (e.tags||"").split(/[,、]/).map(t=>t.trim()).filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join("");
+    const tagChips = [...new Set((e.tags||"").split(/[,、]/).map(t=>t.trim()).filter(Boolean))].map(t=>`<span class="chip">${esc(t)}</span>`).join("");
     d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:start"><div class="svc"></div><button class="pinbtn${e.pinned ? " on" : ""}" aria-label="ピン留め">${PIN_SVG}</button></div><div class="ttl"></div><div class="sub"></div><div class="sub sum"></div>
       <div>${(e.archive||e.snapshot)?'<span class="chip gyo">魚拓あり</span>':""}${e.kind==="card"?'<span class="chip brandchip"></span>':""}${tagChips}</div>
       <div class="acts"><button class="ghost b-open">開く</button><button class="ghost b-copy">IDをコピー</button><button class="ghost b-edit">編集</button></div>`;
     d.querySelector(".svc").textContent = e.service || e.kind;
     d.querySelector(".ttl").textContent = e.title || e.userid || e.service || "(無題)";
     d.querySelector(".sub").textContent = shown + (e.memo && e.kind !== "memo" ? " ／ " + e.memo : "");
-    d.querySelector(".sum").textContent = e.summary || "";
+    d.querySelector(".sum").textContent = (e.summary && e.summary !== e.title) ? e.summary : "";
     const bc = d.querySelector(".brandchip"); if (bc) bc.textContent = cardBrand(e.cardnum||"");
     const url = openUrl(e);
     const bo = d.querySelector(".b-open");
@@ -580,7 +580,7 @@ function renderList() {
   const mk = i => {
     const d = document.createElement("div"); d.className = "card todo" + (i.done ? " done" : "") + (i.pinned ? " pinned" : "");
     const meta = [i.when, i.date, i.place, i.price ? (parseInt(i.price,10)||0).toLocaleString() + "円" : ""].filter(Boolean).join(" ／ ");
-    const tagChips = (i.tags||"").split(/[,、]/).map(t=>t.trim()).filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join("");
+    const tagChips = [...new Set((i.tags||"").split(/[,、]/).map(t=>t.trim()).filter(Boolean))].map(t=>`<span class="chip">${esc(t)}</span>`).join("");
     d.innerHTML = `<button class="check" aria-label="完了切替"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4"><path d="M4 12.5l5 5L20 6.5"/></svg></button>
       ${i.photo ? '<img class="thumb" alt="">' : ""}
       <div style="flex:1;min-width:0"><div class="ttl"></div>
@@ -836,7 +836,7 @@ initGate();
   } catch { clearSession(); }
 })();
 /* 新しい版が出ていたら知らせる（古いキャッシュ表示の防止） */
-const APP_VER = "3.0";
+const APP_VER = "3.1";
 fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"})
   .then(r => r.text())
   .then(t => {
