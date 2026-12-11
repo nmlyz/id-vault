@@ -78,7 +78,7 @@ details[open] summary::before{content:"▾ "}
 <header>
   <div class="brand">
     <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="#fff"/></svg></div>
-    <h1>ID保管庫 <span class="ver">v3.4</span></h1>
+    <h1>ID保管庫 <span class="ver">v3.5</span></h1>
     <div class="sp"></div>
     <button id="btn-lock" class="ghost hidden" style="width:auto;padding:8px 14px;font-size:13px">ロック</button>
   </div>
@@ -89,7 +89,8 @@ details[open] summary::before{content:"▾ "}
 </header>
 
 <div id="demo-bar" class="hidden" style="margin:12px 16px 0;max-width:648px;margin-left:auto;margin-right:auto;background:#2b2118;border:1px solid #5a4632;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center">
-  <div style="flex:1;font-size:13.5px">デモモード（サンプル表示・変更は保存されません）</div>
+  <div style="flex:1;font-size:13.5px">デモモード（編集はこの端末のデモ用領域に保存）</div>
+  <button id="btn-demo-reset" class="ghost" style="width:auto;padding:8px 12px;font-size:13px">初期化</button>
   <button id="btn-demo-exit" style="width:auto;padding:8px 16px;font-size:13px">デモ終了</button>
 </div>
 <div id="update-banner" class="hidden" style="margin:12px 16px 0;max-width:648px;margin-left:auto;margin-right:auto;background:#1b2340;border:1px solid #33406b;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center">
@@ -108,7 +109,7 @@ details[open] summary::before{content:"▾ "}
       <p class="err" id="gate-err"></p>
       <button id="btn-gate">開く</button>
       <p class="mut">データはこの端末のローカルストレージだけに、AES-GCM暗号化して保存されます。サーバー送信・外部送信は一切しません。パスワード自体はどこにも保存しません（解錠後5分間だけ鍵をタブ内に保持し、過ぎると自動ロックします）。パスワードを忘れると復旧できません。</p>
-      <button id="btn-demo" class="ghost" style="margin-bottom:8px">デモモードで表示確認（サンプルデータ・保存されません）</button>
+      <button id="btn-demo" class="ghost" style="margin-bottom:8px">デモモードで表示確認・編集（本物のデータには触れません）</button>
       <div class="row">
         <button id="btn-import" class="ghost">暗号化バックアップを読み込む（入れ替え）</button>
         <input id="file-import" type="file" accept=".json" class="hidden">
@@ -272,7 +273,7 @@ async function deriveKey(password, salt) {
   return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:600000, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, true, ["encrypt","decrypt"]);
 }
 async function encryptVault() {
-  if (demoMode) return; /* デモでは本物のデータを絶対に上書きしない */
+  if (demoMode) { try { localStorage.setItem("idvault.demo", JSON.stringify(vault)); } catch {} return; }
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = await crypto.subtle.encrypt({name:"AES-GCM", iv}, masterKey, enc.encode(JSON.stringify(vault)));
   localStorage.setItem(LS_KEY, JSON.stringify({v:1, salt:saltB64, iv:b64(iv), ct:b64(ct)}));
@@ -792,7 +793,13 @@ $("btn-save").onclick = async () => {
 $("btn-del").onclick = async () => { vault.items = vault.items.filter(x => x.id!==editId); await encryptVault(); $("dlg").close(); render(); };
 
 /* ========= バックアップ（暗号文のまま） ========= */
-$("btn-export").onclick = () => { if (demoMode) { alert("デモモードでは書き出せません。"); return; }
+$("btn-export").onclick = () => {
+  if (demoMode) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(vault, null, 2)], {type:"application/json"}));
+    a.download = "demo.json"; a.click(); URL.revokeObjectURL(a.href);
+    return;
+  }
   const blob = localStorage.getItem(LS_KEY);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([blob], {type:"application/json"}));
@@ -836,12 +843,15 @@ $("btn-chpw").onclick = async () => { if (demoMode) { alert("デモモードで�
 /* ========= デモモード（サンプル表示のみ・保存なし） ========= */
 async function startDemo() {
   /* デモデータはリポジトリの demo.json から読む（追加・編集・削除もできるが保存はされない） */
-  let data;
-  try {
-    const r = await fetch("demo.json?v=" + Date.now(), {cache:"no-store"});
-    if (!r.ok) throw 0;
-    data = await r.json();
-  } catch { $("gate-err").textContent = "デモデータ（demo.json）を読み込めませんでした。"; return; }
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem("idvault.demo") || "null"); } catch {}
+  if (!data) {
+    try {
+      const r = await fetch("demo.json?v=" + Date.now(), {cache:"no-store"});
+      if (!r.ok) throw 0;
+      data = await r.json();
+    } catch { $("gate-err").textContent = "デモデータ（demo.json）を読み込めませんでした。"; return; }
+  }
   demoMode = true;
   vault = normalize(data);
   $("gate").classList.add("hidden");
@@ -854,6 +864,11 @@ async function startDemo() {
 }
 $("btn-demo").onclick = startDemo;
 $("btn-demo-exit").onclick = () => { location.href = location.pathname; };
+$("btn-demo-reset").onclick = () => {
+  if (!confirm("デモの編集を消して、demo.json の初期状態に戻しますか？")) return;
+  localStorage.removeItem("idvault.demo");
+  location.href = location.pathname + "?demo=1";
+};
 initGate();
 if (new URLSearchParams(location.search).has("demo")) startDemo();
 /* 5分以内の再訪なら自動で開く */
@@ -875,7 +890,7 @@ if (new URLSearchParams(location.search).has("demo")) startDemo();
   } catch { clearSession(); }
 })();
 /* 新しい版が出ていたら知らせる（古いキャッシュ表示の防止） */
-const APP_VER = "3.4";
+const APP_VER = "3.5";
 fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"})
   .then(r => r.text())
   .then(t => {
