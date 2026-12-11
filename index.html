@@ -71,7 +71,7 @@ details[open] summary::before{content:"▾ "}
 <header>
   <div class="brand">
     <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="#fff"/></svg></div>
-    <h1>ID保管庫 <span class="ver">v2.3</span></h1>
+    <h1>ID保管庫 <span class="ver">v2.4</span></h1>
     <div class="sp"></div>
     <button id="btn-lock" class="ghost hidden" style="width:auto;padding:8px 14px;font-size:13px">ロック</button>
   </div>
@@ -99,7 +99,7 @@ details[open] summary::before{content:"▾ "}
       <input id="pw2" type="password" autocomplete="off" class="hidden">
       <p class="err" id="gate-err"></p>
       <button id="btn-gate">開く</button>
-      <p class="mut">データはこの端末のローカルストレージだけに、AES-GCM暗号化して保存されます。サーバー送信・外部送信は一切しません。パスワード自体はどこにも保存しません（鍵はメモリ上のみで、画面を閉じる／裏に回すと自動ロックします）。パスワードを忘れると復旧できません。</p>
+      <p class="mut">データはこの端末のローカルストレージだけに、AES-GCM暗号化して保存されます。サーバー送信・外部送信は一切しません。パスワード自体はどこにも保存しません（解錠後5分間だけ鍵をタブ内に保持し、過ぎると自動ロックします）。パスワードを忘れると復旧できません。</p>
       <div class="row">
         <button id="btn-import" class="ghost">暗号化バックアップを読み込む（入れ替え）</button>
         <input id="file-import" type="file" accept=".json" class="hidden">
@@ -243,7 +243,7 @@ const esc = s => (s||"").replace(/</g, "&lt;");
 
 async function deriveKey(password, salt) {
   const base = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:600000, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:600000, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, true, ["encrypt","decrypt"]);
 }
 async function encryptVault() {
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -425,14 +425,42 @@ $("btn-gate").onclick = async () => {
     $("lockbar").classList.remove("hidden"); $("fab").classList.remove("hidden");
     $("tabs").classList.remove("hidden"); $("btn-lock").classList.remove("hidden");
     $("pw").value = $("pw2").value = "";
+    await saveSession();
     render(); renderList();
   } catch { err.textContent = "パスワードが違うか、データが壊れています。"; }
 };
-$("btn-lock").onclick = () => location.reload();
-/* 厳重管理：アプリが裏に回ったら自動ロック（鍵をメモリから捨てる） */
+/* 解錠後5分間は解除したまま（最後の操作から5分。タブを閉じたら消える） */
+const SESSION_KEY = "idvault.session";
+const KEEP_MS = 5 * 60 * 1000;
+let lastTouchSave = 0;
+async function saveSession() {
+  try {
+    const raw = await crypto.subtle.exportKey("raw", masterKey);
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({k: b64(raw), salt: saltB64, exp: Date.now() + KEEP_MS}));
+  } catch {}
+}
+function touchSession() {
+  if (!vault) return;
+  const now = Date.now();
+  if (now - lastTouchSave < 5000) return;
+  lastTouchSave = now;
+  try {
+    const j = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+    if (j) { j.exp = now + KEEP_MS; sessionStorage.setItem(SESSION_KEY, JSON.stringify(j)); }
+  } catch {}
+}
+function clearSession() { try { sessionStorage.removeItem(SESSION_KEY); } catch {} }
+document.addEventListener("pointerdown", touchSession);
+document.addEventListener("keydown", touchSession);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && vault) location.reload();
+  if (!vault) return;
+  if (document.hidden) { lastTouchSave = 0; touchSession(); return; }
+  try {
+    const j = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+    if (!j || Date.now() > j.exp) { clearSession(); location.reload(); }
+  } catch { clearSession(); location.reload(); }
 });
+$("btn-lock").onclick = () => { clearSession(); location.reload(); };
 $("q").oninput = () => render();
 
 /* ========= タブ ========= */
@@ -727,11 +755,28 @@ $("btn-chpw").onclick = async () => {
   const np = prompt("新しいマスターパスワード"); if (!np) return;
   const salt = crypto.getRandomValues(new Uint8Array(16));
   saltB64 = b64(salt); masterKey = await deriveKey(np, salt);
-  await encryptVault(); alert("変更しました。");
+  await encryptVault(); await saveSession(); alert("変更しました。");
 };
 initGate();
+/* 5分以内の再訪なら自動で開く */
+(async () => {
+  try {
+    const j = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+    const blob = loadBlob();
+    if (!j || !blob || Date.now() > j.exp) { if (j) clearSession(); return; }
+    const key = await crypto.subtle.importKey("raw", unb64(j.k), {name:"AES-GCM", length:256}, true, ["encrypt","decrypt"]);
+    const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:unb64(blob.iv)}, key, unb64(blob.ct));
+    vault = normalize(JSON.parse(dec.decode(pt)));
+    masterKey = key; saltB64 = blob.salt;
+    $("gate").classList.add("hidden");
+    $("tab-vault").classList.remove("hidden");
+    $("lockbar").classList.remove("hidden"); $("fab").classList.remove("hidden");
+    $("tabs").classList.remove("hidden"); $("btn-lock").classList.remove("hidden");
+    render(); renderList();
+  } catch { clearSession(); }
+})();
 /* 新しい版が出ていたら知らせる（古いキャッシュ表示の防止） */
-const APP_VER = "2.3";
+const APP_VER = "2.4";
 fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"})
   .then(r => r.text())
   .then(t => {
