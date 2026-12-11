@@ -78,7 +78,7 @@ details[open] summary::before{content:"▾ "}
 <header>
   <div class="brand">
     <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="#fff"/></svg></div>
-    <h1>ID保管庫 <span class="ver">v2.7</span></h1>
+    <h1>ID保管庫 <span class="ver">v2.8</span></h1>
     <div class="sp"></div>
     <button id="btn-lock" class="ghost hidden" style="width:auto;padding:8px 14px;font-size:13px">ロック</button>
   </div>
@@ -156,8 +156,7 @@ details[open] summary::before{content:"▾ "}
     <div class="row"><input id="f-url" type="url" placeholder="https://…" style="flex:3"><button type="button" id="btn-parse" style="flex:1">判定</button></div>
     <p class="mut" id="parse-note"></p>
   </div>
-  <label>種類</label>
-  <select id="f-kind">
+  <select id="f-kind" class="hidden">
     <option value="account">アカウント / ID</option>
     <option value="post">投稿（ツイート・動画など）</option>
     <option value="site">サイト</option>
@@ -851,7 +850,7 @@ initGate();
   } catch { clearSession(); }
 })();
 /* 新しい版が出ていたら知らせる（古いキャッシュ表示の防止） */
-const APP_VER = "2.7";
+const APP_VER = "2.8";
 fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"})
   .then(r => r.text())
   .then(t => {
