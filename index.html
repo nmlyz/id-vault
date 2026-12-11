@@ -78,7 +78,7 @@ details[open] summary::before{content:"▾ "}
 <header>
   <div class="brand">
     <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="#fff"/></svg></div>
-    <h1>ID保管庫 <span class="ver">v3.3</span></h1>
+    <h1>ID保管庫 <span class="ver">v3.4</span></h1>
     <div class="sp"></div>
     <button id="btn-lock" class="ghost hidden" style="width:auto;padding:8px 14px;font-size:13px">ロック</button>
   </div>
@@ -834,28 +834,16 @@ $("btn-chpw").onclick = async () => { if (demoMode) { alert("デモモードで�
   await encryptVault(); await saveSession(); alert("変更しました。");
 };
 /* ========= デモモード（サンプル表示のみ・保存なし） ========= */
-function startDemo() {
+async function startDemo() {
+  /* デモデータはリポジトリの demo.json から読む（追加・編集・削除もできるが保存はされない） */
+  let data;
+  try {
+    const r = await fetch("demo.json?v=" + Date.now(), {cache:"no-store"});
+    if (!r.ok) throw 0;
+    data = await r.json();
+  } catch { $("gate-err").textContent = "デモデータ（demo.json）を読み込めませんでした。"; return; }
   demoMode = true;
-  const photo = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6c8cff"/><stop offset="1" stop-color="#9d7bff"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><text x="150" y="162" font-size="34" fill="#fff" text-anchor="middle" font-family="sans-serif">サンプル写真</text></svg>');
-  vault = {
-    tags: ["ツール","スポット","推し"],
-    listTags: ["したいこと","食べたいもの","映画","ほしいもの"],
-    items: [
-      {id:"d1", kind:"account", service:"X", title:"推しのアカウント", userid:"example_user", permid:"1234567890123456789", url:"https://x.com/example_user", tags:"推し", memo:"改名しても恒久IDで追える", summary:"Xアカウント @example_user（恒久ID: 1234567890123456789）", pinned:true},
-      {id:"d2", kind:"site", service:"example.com", title:"便利ツール集", url:"https://example.com/tools", tags:"ツール", memo:"", summary:"", pinned:false},
-      {id:"d3", kind:"site", service:"maps.example.com", title:"行きたいカフェ", url:"https://maps.example.com/cafe", tags:"スポット", memo:"駅から5分", summary:"", pinned:false},
-      {id:"d4", kind:"post", service:"X", title:"保存したいツイート", userid:"someone", permid:"9876543210987654321", url:"https://x.com/someone/status/9876543210987654321", tags:"推し", memo:"", summary:"Xの投稿 @someone／本文の魚拓あり", snapshot:"（魚拓テキストのサンプル）投稿本文がここに残ります。", archive:"", pinned:false},
-      {id:"d5", kind:"card", service:"", title:"メインカード", cardnum:"4111111111111111", exp:"12/28", name:"TARO YAMADA", tags:"", memo:"", summary:"Visa ••••1111 有効期限 12/28", pinned:false},
-      {id:"d6", kind:"memo", service:"", title:"普通のメモ", tags:"", memo:"URLなしで保存するとメモになります。\n複数行もOK。", summary:"URLなしで保存するとメモになります。", pinned:false},
-    ],
-    list: [
-      {id:"l1", title:"大阪に帰る", tags:"したいこと", when:"1月", date:"", place:"", url:"", price:"", photo:"", memo:"", done:false, pinned:true},
-      {id:"l2", title:"たこ焼き", tags:"食べたいもの", when:"", date:"", place:"○○商店街の△△", url:"", price:"600", photo, memo:"", done:false, pinned:false},
-      {id:"l3", title:"気になる映画", tags:"映画", when:"", date:"2026-12-20", place:"○○シネマ", url:"", price:"", photo:"", memo:"", done:false, pinned:false},
-      {id:"l4", title:"ワイヤレスイヤホン", tags:"ほしいもの", when:"", date:"", place:"", url:"https://www.amazon.co.jp/dp/B000000000", price:"12800", photo:"", memo:"", done:false, pinned:false},
-      {id:"l5", title:"済んだこと", tags:"したいこと", when:"", date:"", place:"", url:"", price:"", photo:"", memo:"完了チェックの見た目", done:true, pinned:false},
-    ],
-  };
+  vault = normalize(data);
   $("gate").classList.add("hidden");
   $("tab-vault").classList.remove("hidden");
   $("lockbar").classList.remove("hidden"); $("fab").classList.remove("hidden");
@@ -887,7 +875,7 @@ if (new URLSearchParams(location.search).has("demo")) startDemo();
   } catch { clearSession(); }
 })();
 /* 新しい版が出ていたら知らせる（古いキャッシュ表示の防止） */
-const APP_VER = "3.3";
+const APP_VER = "3.4";
 fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"})
   .then(r => r.text())
   .then(t => {
