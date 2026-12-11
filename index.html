@@ -41,6 +41,10 @@ label{font-size:13px;color:var(--mut);display:block;margin:12px 0 5px;font-weigh
 .tchip{cursor:pointer;padding:7px 13px;font-size:13px}
 .tchip.on{color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent}
 .tchip .tx{margin-left:7px;opacity:.65;font-weight:800}
+.pinbtn{width:auto;background:transparent;border:none;color:var(--mut);padding:2px 4px;cursor:pointer}
+.pinbtn svg{width:19px;height:19px;display:block}
+.pinbtn.on{color:#ffd166}
+.card.pinned{border-color:#5a4a2a}
 dialog{background:var(--bg2);color:var(--tx);border:1px solid var(--line);border-radius:20px;width:min(94vw,580px);max-height:88dvh;overflow:auto;padding:20px}
 dialog::backdrop{background:rgba(0,0,0,.65)}
 .err{color:var(--danger);font-size:13px;min-height:18px}
@@ -74,7 +78,7 @@ details[open] summary::before{content:"▾ "}
 <header>
   <div class="brand">
     <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="#fff"/></svg></div>
-    <h1>ID保管庫 <span class="ver">v2.6</span></h1>
+    <h1>ID保管庫 <span class="ver">v2.7</span></h1>
     <div class="sp"></div>
     <button id="btn-lock" class="ghost hidden" style="width:auto;padding:8px 14px;font-size:13px">ロック</button>
   </div>
@@ -519,15 +523,16 @@ function render() {
   ft.innerHTML = '<option value="">タグ：すべて</option>' + allTags.map(t => `<option value="${esc(t).replace(/"/g,"&quot;")}">${esc(t)}</option>`).join("");
   ft.value = allTags.includes(curTag) ? curTag : "";
   const items = vault.items.filter(e => (!filterKind || e.kind === filterKind) && (!ff.value || (e.folder || autoFolder(e)) === ff.value) && (!ft.value || (e.tags||"").split(/[,、]/).map(t=>t.trim()).includes(ft.value)) && (!q || JSON.stringify(e).toLowerCase().includes(q)));
+  items.sort((a,b) => (b.pinned?1:0) - (a.pinned?1:0));
   const filtered = items.length !== vault.items.length;
   $("vault-count").textContent = filtered ? `全${vault.items.length}件中 ${items.length}件を表示中（フィルター中）` : `全${vault.items.length}件`;
   $("btn-clear-filter").classList.toggle("hidden", !filtered);
   if (!items.length) { el.innerHTML = vault.items.length ? '<div class="empty">フィルターで隠れています。<br>上の「フィルター解除」を押してください。</div>' : '<div class="empty">まだ何もありません。<br>右下の＋から、URLを貼るだけで追加できます。</div>'; return; }
   for (const e of items) {
-    const d = document.createElement("div"); d.className = "card";
+    const d = document.createElement("div"); d.className = "card" + (e.pinned ? " pinned" : "");
     const shown = e.kind === "card" ? maskNum(e.cardnum) : (e.userid ? "@"+e.userid : (e.permid||""));
     const tagChips = (e.tags||"").split(/[,、]/).map(t=>t.trim()).filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join("");
-    d.innerHTML = `<div class="svc"></div><div class="ttl"></div><div class="sub"></div><div class="sub sum"></div>
+    d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:start"><div class="svc"></div><button class="pinbtn${e.pinned ? " on" : ""}" aria-label="ピン留め">${PIN_SVG}</button></div><div class="ttl"></div><div class="sub"></div><div class="sub sum"></div>
       <div><span class="chip folder">${esc(e.folder||"")}</span>${(e.archive||e.snapshot)?'<span class="chip gyo">魚拓あり</span>':""}${e.kind==="card"?'<span class="chip brandchip"></span>':""}${tagChips}</div>
       <div class="acts"><button class="ghost b-open">開く</button><button class="ghost b-copy">IDをコピー</button><button class="ghost b-edit">編集</button></div>`;
     d.querySelector(".svc").textContent = e.service || e.kind;
@@ -541,6 +546,7 @@ function render() {
     bo.onclick = () => { if (url) location.href = url; else if (e.kind==="card") { alert("カード番号（下4桁）: " + maskNum(e.cardnum) + "\n全番号は編集画面で確認できます。"); } else openForm(e); };
     d.querySelector(".b-copy").onclick = ev => { navigator.clipboard?.writeText(e.permid || e.userid || e.cardnum || ""); ev.target.textContent = "コピー済み"; setTimeout(()=>ev.target.textContent="IDをコピー",1200); };
     d.querySelector(".b-edit").onclick = () => openForm(e);
+    d.querySelector(".pinbtn").onclick = async () => { e.pinned = !e.pinned; await encryptVault(); render(); };
     el.appendChild(d);
   }
 }
@@ -570,21 +576,22 @@ document.querySelectorAll(".cchip").forEach(c => c.onclick = () => {
 });
 function renderList() {
   const cat = CATS[curCat], el = $("list-items"); el.innerHTML = "";
-  const items = [...vault[cat.arr]].sort((a,b) => (a[cat.doneKey] - b[cat.doneKey]) || ((a.date||"9999") < (b.date||"9999") ? -1 : 1));
+  const items = [...vault[cat.arr]].sort((a,b) => (a[cat.doneKey] - b[cat.doneKey]) || ((b.pinned?1:0) - (a.pinned?1:0)) || ((a.date||"9999") < (b.date||"9999") ? -1 : 1));
   const open = items.filter(i => !i[cat.doneKey]), done = items.filter(i => i[cat.doneKey]);
   if (curCat === "buy" || curCat === "want") {
     const total = open.reduce((sum,i) => sum + (parseInt(i.price,10) || 0), 0);
     $("list-total").textContent = open.length ? `まだのもの ${open.length}点${total ? " ／ 合計 " + total.toLocaleString() + "円" : ""}` : "";
   } else $("list-total").textContent = "";
   const mk = i => {
-    const d = document.createElement("div"); d.className = "card todo" + (i[cat.doneKey] ? " done" : "");
+    const d = document.createElement("div"); d.className = "card todo" + (i[cat.doneKey] ? " done" : "") + (i.pinned ? " pinned" : "");
     const meta = [i.when, i.date, i.place, i.price ? (parseInt(i.price,10)||0).toLocaleString() + "円" : ""].filter(Boolean).join(" ／ ");
     d.innerHTML = `<button class="check" aria-label="完了切替"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4"><path d="M4 12.5l5 5L20 6.5"/></svg></button>
       ${i.photo ? '<img class="thumb" alt="">' : ""}
       <div style="flex:1;min-width:0"><div class="ttl"></div>
       <div class="when meta"></div>
       <div class="sub memo"></div></div>
-      <div style="display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+        <button class="pinbtn${i.pinned ? " on" : ""}" aria-label="ピン留め">${PIN_SVG}</button>
         ${i.url ? '<button class="ghost b-open" style="width:auto;padding:7px 12px;font-size:13px">リンク</button>' : ""}
         <button class="ghost b-edit" style="width:auto;padding:7px 12px;font-size:13px">編集</button>
       </div>`;
@@ -595,6 +602,7 @@ function renderList() {
     d.querySelector(".check").onclick = async () => { i[cat.doneKey] = !i[cat.doneKey]; await encryptVault(); renderList(); };
     const bo = d.querySelector(".b-open"); if (bo) bo.onclick = () => { location.href = i.url; };
     d.querySelector(".b-edit").onclick = () => openListForm(i);
+    d.querySelector(".pinbtn").onclick = async () => { i.pinned = !i.pinned; await encryptVault(); renderList(); };
     return d;
   };
   if (!items.length) { el.innerHTML = `<div class="empty">まだ何もありません。<br>右下の＋から追加できます。</div>`; return; }
@@ -663,6 +671,7 @@ $("btn-list-save").onclick = async () => {
     url, price: $("l-price").value.replace(/[^\d]/g,""), photo: pendingPhoto,
     memo: $("l-memo").value.trim() };
   item[cat.doneKey] = prev ? !!prev[cat.doneKey] : false;
+  item.pinned = prev ? !!prev.pinned : false;
   if (editListId) vault[cat.arr] = vault[cat.arr].map(x => x.id === editListId ? item : x);
   else vault[cat.arr].unshift(item);
   try { await encryptVault(); }
@@ -764,6 +773,7 @@ $("btn-save").onclick = async () => {
     cardnum:$("f-cardnum").value.replace(/[^\d]/g,""), exp:$("f-exp").value.trim(), name:$("f-name").value.trim(),
     tags:[...selectedTags].join(","), folder:$("f-folder").value.trim(), summary:$("f-summary").value.trim(),
     archive:$("f-archive").value.trim(), snapshot:$("f-snapshot").value.trim(), memo:$("f-memo").value.trim() };
+  item.pinned = editId ? !!(vault.items.find(x => x.id === editId)?.pinned) : false;
   if (!item.folder) item.folder = autoFolder(item);
   if (!item.summary) item.summary = autoSummary(item);
   if (kind === "card" && item.cardnum && !luhn(item.cardnum)) { err.textContent = "カード番号のチェックディジットが合いません。"; return; }
@@ -841,7 +851,7 @@ initGate();
   } catch { clearSession(); }
 })();
 /* 新しい版が出ていたら知らせる（古いキャッシュ表示の防止） */
-const APP_VER = "2.6";
+const APP_VER = "2.7";
 fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"})
   .then(r => r.text())
   .then(t => {
