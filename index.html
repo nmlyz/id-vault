@@ -57,13 +57,19 @@ nav#tabs svg{width:23px;height:23px}
 .empty{border:1.5px dashed var(--line);border-radius:var(--radius);padding:26px 16px;text-align:center;color:var(--mut)}
 .kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--line)}
 .kv b{word-break:break-all;text-align:right}
+details{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:4px 14px 14px;background:rgba(255,255,255,.015)}
+details summary{cursor:pointer;color:var(--mut);font-weight:700;font-size:13px;padding:10px 0 2px;list-style:none}
+details summary::before{content:"▸ "}
+details[open] summary::before{content:"▾ "}
+.card{padding:13px 14px}
+.card .acts button{padding:7px;font-size:12.5px}
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
     <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="#fff"/></svg></div>
-    <h1>ID保管庫 <span class="ver">v2.0</span></h1>
+    <h1>ID保管庫 <span class="ver">v2.1</span></h1>
     <div class="sp"></div>
     <button id="btn-lock" class="ghost hidden" style="width:auto;padding:8px 14px;font-size:13px">ロック</button>
   </div>
@@ -115,6 +121,12 @@ nav#tabs svg{width:23px;height:23px}
   <section id="tab-todo" class="hidden">
     <div id="todo-list"></div>
   </section>
+
+  <!-- ほしいものタブ -->
+  <section id="tab-wish" class="hidden">
+    <div id="wish-total" class="mut" style="margin:2px 2px 10px"></div>
+    <div id="wish-list"></div>
+  </section>
 </main>
 
 <!-- 項目の追加・編集 -->
@@ -134,33 +146,36 @@ nav#tabs svg{width:23px;height:23px}
     <option value="memo">普通のメモ</option>
     <option value="other">その他</option>
   </select>
-  <div id="svc-block"><label>サービス</label><input id="f-service" placeholder="X / TikTok / Discord / Steam …（自由入力OK）"></div>
   <label>表示名</label><input id="f-title" placeholder="名前・メモ用の見出し">
-  <div id="id-block">
-    <label>ユーザーID（@スクリーンネーム等）</label><input id="f-userid">
-    <label>恒久ID（改名しても変わらないID）</label><input id="f-permid">
-    <p class="mut" id="permid-hint"></p>
-  </div>
   <div id="card-fields" class="hidden">
     <label>カード番号</label><input id="f-cardnum" inputmode="numeric" autocomplete="off" placeholder="数字のみ">
     <div class="row"><div><label>有効期限（MM/YY）</label><input id="f-exp" placeholder="12/28"></div>
     <div><label>名義</label><input id="f-name"></div></div>
     <p class="mut" id="card-brand"></p>
   </div>
-  <label>タグ（カンマ区切り）</label><input id="f-tags" placeholder="例: ゲーム, 仕事, 推し">
-  <label>フォルダ（空欄なら自動で振り分け）</label><input id="f-folder" list="folder-list" placeholder="例: SNS / 動画 / ゲーム / カード / メモ">
-  <datalist id="folder-list"></datalist>
-  <label>要約（空欄なら自動生成）</label><input id="f-summary" placeholder="1行の要約">
-  <div id="archive-block">
-    <label>魚拓URL（archive.today等）</label><input id="f-archive" type="url" placeholder="https://archive.ph/…">
-    <div class="row" style="margin-top:6px">
-      <button type="button" id="btn-gyotaku" class="ghost">魚拓を取る</button>
-      <button type="button" id="btn-gyotaku-open" class="ghost">最新の魚拓を開く</button>
+  <label>メモ</label><textarea id="f-memo" rows="4"></textarea>
+  <details id="detail-block">
+    <summary>詳細（ID・タグ・魚拓など）</summary>
+    <div id="svc-block"><label>サービス</label><input id="f-service" placeholder="X / TikTok / Discord / Steam …（自由入力OK）"></div>
+    <div id="id-block">
+      <label>ユーザーID（@スクリーンネーム等）</label><input id="f-userid">
+      <label>恒久ID（改名しても変わらないID）</label><input id="f-permid">
+      <p class="mut" id="permid-hint"></p>
     </div>
-    <label>魚拓テキスト（投稿の本文を貼っておくと、鍵垢化・削除されても端末内に残ります）</label>
-    <textarea id="f-snapshot" rows="4" placeholder="投稿の本文・表示名・日時などをそのまま貼り付け"></textarea>
-  </div>
-  <label>メモ</label><textarea id="f-memo" rows="5"></textarea>
+    <label>タグ（カンマ区切り）</label><input id="f-tags" placeholder="例: ゲーム, 仕事, 推し">
+    <label>フォルダ（空欄なら自動で振り分け）</label><input id="f-folder" list="folder-list" placeholder="例: SNS / 動画 / ゲーム / カード / メモ">
+    <datalist id="folder-list"></datalist>
+    <label>要約（空欄なら自動生成）</label><input id="f-summary" placeholder="1行の要約">
+    <div id="archive-block">
+      <label>魚拓URL（archive.today等）</label><input id="f-archive" type="url" placeholder="https://archive.ph/…">
+      <div class="row" style="margin-top:6px">
+        <button type="button" id="btn-gyotaku" class="ghost">魚拓を取る</button>
+        <button type="button" id="btn-gyotaku-open" class="ghost">最新の魚拓を開く</button>
+      </div>
+      <label>魚拓テキスト（投稿の本文を貼っておくと、鍵垢化・削除されても端末内に残ります）</label>
+      <textarea id="f-snapshot" rows="4" placeholder="投稿の本文・表示名・日時などをそのまま貼り付け"></textarea>
+    </div>
+  </details>
   <p class="err" id="form-err"></p>
   <div class="row" style="margin-top:12px">
     <button type="button" id="btn-save">保存</button>
@@ -184,6 +199,21 @@ nav#tabs svg{width:23px;height:23px}
   <button type="button" id="btn-todo-del" class="danger hidden" style="margin-top:10px">この「したいこと」を削除</button>
 </dialog>
 
+<!-- ほしいものの追加・編集 -->
+<dialog id="dlg-wish">
+  <h3 id="wish-dlg-title" style="margin:2px 0 4px">ほしいもの</h3>
+  <label>名前</label><input id="w-title" placeholder="例: ワイヤレスイヤホン">
+  <label>リンク（Amazonなど）</label><input id="w-url" type="url" placeholder="https://www.amazon.co.jp/…">
+  <div class="row"><div><label>価格（円・任意）</label><input id="w-price" inputmode="numeric" placeholder="例: 12800"></div></div>
+  <label>メモ</label><textarea id="w-memo" rows="3" placeholder="色・サイズ・セール待ちなど"></textarea>
+  <p class="err" id="wish-err"></p>
+  <div class="row" style="margin-top:12px">
+    <button type="button" id="btn-wish-save">保存</button>
+    <button type="button" id="btn-wish-cancel" class="ghost">キャンセル</button>
+  </div>
+  <button type="button" id="btn-wish-del" class="danger hidden" style="margin-top:10px">この「ほしいもの」を削除</button>
+</dialog>
+
 <button id="fab" class="hidden" aria-label="追加">＋</button>
 
 <nav id="tabs" class="hidden">
@@ -195,6 +225,10 @@ nav#tabs svg{width:23px;height:23px}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12.5l-2.8 4L17.5 12H5"/></svg>
     したいこと
   </button>
+  <button id="tabbtn-wish">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L21 8H7"/><circle cx="10" cy="21" r="1.3" fill="currentColor"/><circle cx="18" cy="21" r="1.3" fill="currentColor"/></svg>
+    ほしいもの
+  </button>
 </nav>
 
 <script>
@@ -203,7 +237,7 @@ nav#tabs svg{width:23px;height:23px}
 const LS_KEY = "idvault.v1";
 let vault = null;        // 平文データ（メモリ上のみ） {items:[], todos:[]}
 let masterKey = null;    // CryptoKey（メモリ上のみ）
-let saltB64 = null, editId = null, editTodoId = null, curTab = "vault";
+let saltB64 = null, editId = null, editTodoId = null, editWishId = null, curTab = "vault";
 
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -227,7 +261,7 @@ async function decryptVault(password, blob) {
   return {data: JSON.parse(dec.decode(pt)), key, saltB64: blob.salt};
 }
 function loadBlob() { try { return JSON.parse(localStorage.getItem(LS_KEY)); } catch { return null; } }
-function normalize(d) { if (!Array.isArray(d.items)) d.items = []; if (!Array.isArray(d.todos)) d.todos = []; return d; }
+function normalize(d) { if (!Array.isArray(d.items)) d.items = []; if (!Array.isArray(d.todos)) d.todos = []; if (!Array.isArray(d.wishes)) d.wishes = []; return d; }
 
 /* ========= URL判定：ドメイン→サービス、恒久IDの抽出 ========= */
 function parseUrl(raw) {
@@ -387,7 +421,7 @@ $("btn-gate").onclick = async () => {
       if (pw !== $("pw2").value) { err.textContent = "2回目が一致しません。"; return; }
       const salt = crypto.getRandomValues(new Uint8Array(16));
       saltB64 = b64(salt); masterKey = await deriveKey(pw, salt);
-      vault = {items: [], todos: []};
+      vault = {items: [], todos: [], wishes: []};
       await encryptVault();
     }
     $("gate").classList.add("hidden");
@@ -395,7 +429,7 @@ $("btn-gate").onclick = async () => {
     $("lockbar").classList.remove("hidden"); $("fab").classList.remove("hidden");
     $("tabs").classList.remove("hidden"); $("btn-lock").classList.remove("hidden");
     $("pw").value = $("pw2").value = "";
-    render(); renderTodos();
+    render(); renderTodos(); renderWishes();
   } catch { err.textContent = "パスワードが違うか、データが壊れています。"; }
 };
 $("btn-lock").onclick = () => location.reload();
@@ -410,12 +444,15 @@ function switchTab(t) {
   curTab = t;
   $("tab-vault").classList.toggle("hidden", t !== "vault");
   $("tab-todo").classList.toggle("hidden", t !== "todo");
+  $("tab-wish").classList.toggle("hidden", t !== "wish");
   $("lockbar").classList.toggle("hidden", t !== "vault");
   $("tabbtn-vault").classList.toggle("on", t === "vault");
   $("tabbtn-todo").classList.toggle("on", t === "todo");
+  $("tabbtn-wish").classList.toggle("on", t === "wish");
 }
 $("tabbtn-vault").onclick = () => switchTab("vault");
 $("tabbtn-todo").onclick = () => switchTab("todo");
+$("tabbtn-wish").onclick = () => switchTab("wish");
 
 /* ========= 保管庫の一覧 ========= */
 let filterKind = "";
@@ -439,7 +476,7 @@ function render() {
     const shown = e.kind === "card" ? maskNum(e.cardnum) : (e.userid ? "@"+e.userid : (e.permid||""));
     const tagChips = (e.tags||"").split(/[,、]/).map(t=>t.trim()).filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join("");
     d.innerHTML = `<div class="svc"></div><div class="ttl"></div><div class="sub"></div><div class="sub sum"></div>
-      <div><span class="chip folder">${esc(e.folder||"")}</span>${e.permid?'<span class="chip">恒久IDあり（改名OK）</span>':""}${(e.archive||e.snapshot)?'<span class="chip gyo">魚拓あり</span>':""}${e.kind==="card"?'<span class="chip brandchip"></span>':""}${tagChips}</div>
+      <div><span class="chip folder">${esc(e.folder||"")}</span>${(e.archive||e.snapshot)?'<span class="chip gyo">魚拓あり</span>':""}${e.kind==="card"?'<span class="chip brandchip"></span>':""}${tagChips}</div>
       <div class="acts"><button class="ghost b-open">開く</button><button class="ghost b-copy">IDをコピー</button><button class="ghost b-edit">編集</button></div>`;
     d.querySelector(".svc").textContent = e.service || e.kind;
     d.querySelector(".ttl").textContent = e.title || e.userid || e.service || "(無題)";
@@ -503,6 +540,74 @@ $("btn-todo-save").onclick = async () => {
 };
 $("btn-todo-del").onclick = async () => { vault.todos = vault.todos.filter(x => x.id !== editTodoId); await encryptVault(); $("dlg-todo").close(); renderTodos(); };
 
+
+/* ========= ほしいもの ========= */
+function amazonTitle(url) {
+  try {
+    const u = new URL(url);
+    if (!u.hostname.includes("amazon.")) return "";
+    const seg = u.pathname.split("/").filter(Boolean);
+    const dp = seg.findIndex(x => x === "dp" || x === "gp");
+    if (dp > 0) return decodeURIComponent(seg[dp-1]).replace(/-/g, " ");
+    return "";
+  } catch { return ""; }
+}
+function renderWishes() {
+  const el = $("wish-list"); el.innerHTML = "";
+  const wishes = [...vault.wishes].sort((a,b) => (a.bought - b.bought));
+  const open = wishes.filter(w => !w.bought), done = wishes.filter(w => w.bought);
+  const total = open.reduce((sum,w) => sum + (parseInt(w.price,10) || 0), 0);
+  $("wish-total").textContent = open.length ? `まだ買ってないもの ${open.length}点${total ? " ／ 合計 " + total.toLocaleString() + "円" : ""}` : "";
+  const mk = w => {
+    const d = document.createElement("div"); d.className = "card todo" + (w.bought ? " done" : "");
+    d.innerHTML = `<button class="check" aria-label="買った切替"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4"><path d="M4 12.5l5 5L20 6.5"/></svg></button>
+      <div style="flex:1;min-width:0"><div class="ttl"></div>
+      <div>${w.price?'<span class="when"></span>':""}</div>
+      <div class="sub memo"></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${w.url?'<button class="ghost b-open" style="width:auto;padding:7px 12px;font-size:13px">リンク</button>':""}
+        <button class="ghost b-edit" style="width:auto;padding:7px 12px;font-size:13px">編集</button>
+      </div>`;
+    d.querySelector(".ttl").textContent = w.title;
+    if (w.price) d.querySelector(".when").textContent = (parseInt(w.price,10)||0).toLocaleString() + "円";
+    d.querySelector(".memo").textContent = w.memo || "";
+    d.querySelector(".check").onclick = async () => { w.bought = !w.bought; await encryptVault(); renderWishes(); };
+    const bo = d.querySelector(".b-open"); if (bo) bo.onclick = () => { location.href = w.url; };
+    d.querySelector(".b-edit").onclick = () => openWishForm(w);
+    return d;
+  };
+  if (!wishes.length) { el.innerHTML = '<div class="empty">まだ何もありません。<br>右下の＋から、Amazonのリンク付きで追加できます。</div>'; return; }
+  if (open.length) { const h = document.createElement("div"); h.className = "secttl"; h.textContent = "ほしい"; el.appendChild(h); open.forEach(w => el.appendChild(mk(w))); }
+  if (done.length) { const h = document.createElement("div"); h.className = "secttl"; h.textContent = "買った"; el.appendChild(h); done.forEach(w => el.appendChild(mk(w))); }
+}
+function openWishForm(w) {
+  editWishId = w ? w.id : null;
+  $("wish-dlg-title").textContent = w ? "ほしいものを編集" : "ほしいものを追加";
+  $("w-title").value = w ? (w.title||"") : "";
+  $("w-url").value = w ? (w.url||"") : "";
+  $("w-price").value = w ? (w.price||"") : "";
+  $("w-memo").value = w ? (w.memo||"") : "";
+  $("wish-err").textContent = "";
+  $("btn-wish-del").classList.toggle("hidden", !w);
+  $("dlg-wish").showModal();
+}
+$("w-url").onchange = () => {
+  if (!$("w-title").value.trim()) { const t = amazonTitle($("w-url").value.trim()); if (t) $("w-title").value = t; }
+};
+$("btn-wish-cancel").onclick = () => $("dlg-wish").close();
+$("btn-wish-save").onclick = async () => {
+  let title = $("w-title").value.trim();
+  const url = $("w-url").value.trim();
+  if (!title && url) title = amazonTitle(url);
+  if (!title && !url) { $("wish-err").textContent = "名前かリンクを入力してください。"; return; }
+  const item = { id: editWishId || Date.now().toString(36), title: title || url, url,
+    price: $("w-price").value.replace(/[^\d]/g,""), memo: $("w-memo").value.trim(),
+    bought: editWishId ? (vault.wishes.find(x => x.id === editWishId)?.bought || false) : false };
+  if (editWishId) vault.wishes = vault.wishes.map(x => x.id === editWishId ? item : x); else vault.wishes.unshift(item);
+  await encryptVault(); $("dlg-wish").close(); renderWishes();
+};
+$("btn-wish-del").onclick = async () => { vault.wishes = vault.wishes.filter(x => x.id !== editWishId); await encryptVault(); $("dlg-wish").close(); renderWishes(); };
+
 /* ========= 項目フォーム ========= */
 function openForm(e) {
   editId = e ? e.id : null;
@@ -547,7 +652,7 @@ $("btn-parse").onclick = () => {
   toggleCardFields();
 };
 $("f-url").onchange = () => $("btn-parse").click();
-$("fab").onclick = () => { if (curTab === "todo") openTodoForm(null); else openForm(null); };
+$("fab").onclick = () => { if (curTab === "todo") openTodoForm(null); else if (curTab === "wish") openWishForm(null); else openForm(null); };
 $("btn-cancel").onclick = () => $("dlg").close();
 $("btn-save").onclick = async () => {
   const kind = $("f-kind").value, err = $("form-err"); err.textContent = "";
@@ -593,10 +698,12 @@ $("file-import2").onchange = async ev => {
     const data = normalize(r.data);
     const haveI = new Set(vault.items.map(x => x.id));
     const haveT = new Set(vault.todos.map(x => x.id));
+    const haveW = new Set(vault.wishes.map(x => x.id));
     let added = 0;
     for (const it of data.items) if (!haveI.has(it.id)) { vault.items.push(it); added++; }
     for (const it of data.todos) if (!haveT.has(it.id)) { vault.todos.push(it); added++; }
-    await encryptVault(); render(); renderTodos();
+    for (const it of data.wishes) if (!haveW.has(it.id)) { vault.wishes.push(it); added++; }
+    await encryptVault(); render(); renderTodos(); renderWishes();
     alert(`読み込み完了：${added}件を追加しました（重複は除外）。`);
   } catch { alert("読み込めませんでした。ファイルかパスワードを確認してください。"); }
 };
